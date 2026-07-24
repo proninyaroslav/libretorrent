@@ -113,6 +113,19 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
     private String requestKey;
     private FileManagerConfig pendingConfig;
     private ActivityResultLauncher<String[]> openDocumentLauncher;
+    private ActivityResultLauncher<Uri> openDocumentTreeLauncher;
+
+    /*
+     * Experimental, code-level only for now (see core/system/SafDiskIoFileProvider
+     * and TorrentSessionImpl#isSafDiskIoActive): when on, save-path (DIR_CHOOSER)
+     * and add-torrent-file (FILE_CHOOSER) pickers always use Android's system
+     * document picker instead of the in-app browser, since that's the only way
+     * to obtain a SAF tree Uri at all -- DIR_CHOOSER has no other SAF path. Off
+     * by default; the native saf_disk_io backend it leads to is still unstable
+     * (single-threaded, crashes on BitTorrent v2/hybrid torrents), so this isn't
+     * meant to be exposed to regular users yet.
+     */
+    private static final boolean SHOW_SAF_PICKER = false;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -130,6 +143,10 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
         openDocumentLauncher = registerForActivityResult(
                 new ActivityResultContracts.OpenDocument(),
                 this::onSystemFileChosen
+        );
+        openDocumentTreeLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocumentTree(),
+                this::onSystemDirChosen
         );
 
         var fm = getParentFragmentManager();
@@ -191,9 +208,13 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
         requestKey = args.getFragmentRequestKey();
         var config = args.getConfig();
 
-        if (shouldUseSystemFilePicker(config)) {
+        if (shouldUseSystemPicker(config)) {
             pendingConfig = config;
-            openDocumentLauncher.launch(new String[]{"*/*"});
+            if (config.showMode == FileManagerConfig.Mode.DIR_CHOOSER) {
+                openDocumentTreeLauncher.launch(null);
+            } else {
+                openDocumentLauncher.launch(new String[]{"*/*"});
+            }
             return;
         }
 
@@ -351,7 +372,7 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
         super.onStart();
 
         /* viewModel is null when onViewCreated deferred to the system file picker
-         * instead of setting up the in-app browser (see shouldUseSystemFilePicker). */
+         * instead of setting up the in-app browser (see shouldUseSystemPicker). */
         if (viewModel == null) {
             return;
         }
@@ -408,15 +429,38 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
     }
 
     /*
-     * Without MANAGE_EXTERNAL_STORAGE (e.g. the Play flavor), the in-app browser can only
-     * see the directory structure of public folders like Downloads on Android 10+, not the
-     * files inside them (scoped storage). The system document picker doesn't have this
-     * limitation, so it's used instead for picking a file to open/read.
+     * Two independent reasons to prefer the system document picker over the
+     * in-app browser for a given config, checked in order:
+     *
+     * - SHOW_SAF_PICKER on: applies to both FILE_CHOOSER and DIR_CHOOSER,
+     *   since the in-app browser (plain java.io.File based, see
+     *   FileManagerViewModel) has no way to produce a SAF Uri at all --
+     *   this is the only on-ramp to a SAF save path or SAF-sourced torrent
+     *   file. Doesn't apply to SAVE_FILE or allowSaf=false configs (e.g.
+     *   CreateTorrentFragment's pickers, which need a real path for native
+     *   file hashing).
+     * - Without MANAGE_EXTERNAL_STORAGE (e.g. the Play flavor), the in-app
+     *   browser can only see the directory structure of public folders like
+     *   Downloads on Android 10+, not the files inside them (scoped
+     *   storage). Unrelated to SAF disk I/O -- this is the pre-existing
+     *   behavior, unconditional on SHOW_SAF_PICKER, and only ever applied to
+     *   FILE_CHOOSER.
      */
 
-    private boolean shouldUseSystemFilePicker(FileManagerConfig config) {
+    private boolean shouldUseSystemPicker(FileManagerConfig config) {
+        if (!config.allowSaf) {
+            return false;
+        }
+        boolean isFileOrDirChooser = config.showMode == FileManagerConfig.Mode.FILE_CHOOSER
+                || config.showMode == FileManagerConfig.Mode.DIR_CHOOSER;
+        if (!isFileOrDirChooser) {
+            return false;
+        }
+        if (SHOW_SAF_PICKER) {
+            return true;
+        }
+
         return config.showMode == FileManagerConfig.Mode.FILE_CHOOSER
-                && config.allowSaf
                 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                 && !Utils.hasManageExternalStoragePermission(activity.getApplicationContext());
     }
@@ -431,6 +475,25 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
             }
         }
 
+        returnSystemPickerResult(uri);
+    }
+
+    private void onSystemDirChosen(@Nullable Uri uri) {
+        if (uri != null) {
+            try {
+                /* A chosen tree becomes a write destination (save path), unlike
+                 * onSystemFileChosen's read-only source. */
+                activity.getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (SecurityException e) {
+                Log.w(TAG, Log.getStackTraceString(e));
+            }
+        }
+
+        returnSystemPickerResult(uri);
+    }
+
+    private void returnSystemPickerResult(@Nullable Uri uri) {
         var bundle = new Bundle();
         bundle.putParcelable(KEY_RESULT, new Result(uri, pendingConfig));
         getParentFragmentManager().setFragmentResult(requestKey, bundle);

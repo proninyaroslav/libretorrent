@@ -21,6 +21,9 @@ junit = "1.3.0"
 junitVersion = "4.13.2"
 jurl = "v0.4.2"
 libtorrent4j = "2.1.0-39"
+# Local dev only, not published anywhere -- see app/build.gradle's
+# useSafDiskIoSnapshot handling and settings.gradle's conditional mavenLocal().
+libtorrent4jSaf = "2.1.0-39-disk-interface-SNAPSHOT"
 lifecycle = "2.11.0"
 material = "1.13.0"
 moshi = "1.15.2"
@@ -63,6 +66,11 @@ libtorrent4j-android-arm = { group = "org.libtorrent4j", name = "libtorrent4j-an
 libtorrent4j-android-arm64 = { group = "org.libtorrent4j", name = "libtorrent4j-android-arm64", version.ref = "libtorrent4j" }
 libtorrent4j-android-x86 = { group = "org.libtorrent4j", name = "libtorrent4j-android-x86", version.ref = "libtorrent4j" }
 libtorrent4j-android-x86_x4 = { group = "org.libtorrent4j", name = "libtorrent4j-android-x86_64", version.ref = "libtorrent4j" }
+libtorrent4j-saf = { group = "org.libtorrent4j", name = "libtorrent4j", version.ref = "libtorrent4jSaf" }
+libtorrent4j-saf-android-arm = { group = "org.libtorrent4j", name = "libtorrent4j-android-arm", version.ref = "libtorrent4jSaf" }
+libtorrent4j-saf-android-arm64 = { group = "org.libtorrent4j", name = "libtorrent4j-android-arm64", version.ref = "libtorrent4jSaf" }
+libtorrent4j-saf-android-x86 = { group = "org.libtorrent4j", name = "libtorrent4j-android-x86", version.ref = "libtorrent4jSaf" }
+libtorrent4j-saf-android-x86_x4 = { group = "org.libtorrent4j", name = "libtorrent4j-android-x86_64", version.ref = "libtorrent4jSaf" }
 lifecycle-livedata-core = { group = "androidx.lifecycle", name = "lifecycle-livedata-core", version.ref = "lifecycle" }
 lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "lifecycle" }
 lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }

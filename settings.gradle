@@ -16,6 +16,13 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url = "https://jitpack.io" }
+        // Local dev only: consumes an unpublished libtorrent4j snapshot (SAF
+        // disk_interface branch) from `./gradlew publishToMavenLocal` in a
+        // sibling checkout. Never active unless explicitly requested, so it
+        // can't affect CI/release builds. See app/build.gradle.
+        if (providers.gradleProperty("libretorrent.useSafDiskIoSnapshot").getOrElse("false").toBoolean()) {
+            mavenLocal()
+        }
     }
 }
 

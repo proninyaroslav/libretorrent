@@ -114,6 +114,15 @@ public class SessionSettings
     public String[] defaultTrackersList = new String[]{};
     public boolean validateHttpsTrackers = DEFAULT_VALIDATE_HTTPS_TRACKERS;
     public boolean posixDiskIo = DEFAULT_POSIX_DISK_IO;
+    /*
+     * The configured default save location, as a serialized Uri. Determines
+     * disk I/O backend choice at session start: a "content://" (SAF) value
+     * selects saf_disk_io (see TorrentSessionImpl#isSafDiskIoActive), a
+     * "file://" one behaves exactly as before. No separate on/off setting --
+     * this is the single source of truth, mirroring SettingsRepository's own
+     * saveTorrentsIn().
+     */
+    public String saveTorrentsIn = "";
 
     public SessionSettings() {}
 
@@ -162,6 +171,7 @@ public class SessionSettings
         this.defaultTrackersList = other.defaultTrackersList;
         this.validateHttpsTrackers = other.validateHttpsTrackers;
         this.posixDiskIo = other.posixDiskIo;
+        this.saveTorrentsIn = other.saveTorrentsIn;
     }
 
     public enum EncryptMode

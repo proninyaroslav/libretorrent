@@ -19,6 +19,7 @@
 
 package org.proninyaroslav.libretorrent.core.model.session;
 
+import android.content.Context;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Log;
@@ -66,8 +67,10 @@ import org.libtorrent4j.swig.string_vector;
 import org.libtorrent4j.swig.torrent_flags_t;
 import org.libtorrent4j.swig.torrent_handle;
 import org.proninyaroslav.libretorrent.core.exception.DecodeException;
+import org.proninyaroslav.libretorrent.core.exception.MismatchedStorageBackendException;
 import org.proninyaroslav.libretorrent.core.exception.TorrentAlreadyExistsException;
 import org.proninyaroslav.libretorrent.core.exception.UnknownUriException;
+import org.proninyaroslav.libretorrent.core.exception.UnsupportedTorrentVersionException;
 import org.proninyaroslav.libretorrent.core.model.AddTorrentParams;
 import org.proninyaroslav.libretorrent.core.model.TorrentEngineListener;
 import org.proninyaroslav.libretorrent.core.model.data.MagnetInfo;
@@ -80,6 +83,8 @@ import org.proninyaroslav.libretorrent.core.settings.SessionSettings;
 import org.proninyaroslav.libretorrent.core.storage.TorrentRepository;
 import org.proninyaroslav.libretorrent.core.system.FileDescriptorWrapper;
 import org.proninyaroslav.libretorrent.core.system.FileSystemFacade;
+import org.proninyaroslav.libretorrent.core.system.SafDiskIoSupport;
+import org.proninyaroslav.libretorrent.core.system.SafFileSystem;
 import org.proninyaroslav.libretorrent.core.system.SystemFacade;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 
@@ -151,14 +156,23 @@ public class TorrentSessionImpl extends SessionManager
     private final TorrentRepository repo;
     private final FileSystemFacade fs;
     private final SystemFacade system;
+    private final Context appContext;
     private final SessionLogger sessionLogger;
     private boolean started;
     private final AtomicBoolean stopRequested;
     private Thread parseIpFilterThread;
+    /*
+     * Whether this running session was actually started with saf_disk_io
+     * (not just whether the configured save path looks like a SAF one --
+     * see start(), which can fall back to the regular backend if the app
+     * wasn't built against a libtorrent4j snapshot that includes it).
+     */
+    private volatile boolean safDiskIoActive;
 
     public TorrentSessionImpl(@NonNull TorrentRepository repo,
                               @NonNull FileSystemFacade fs,
-                              @NonNull SystemFacade system) {
+                              @NonNull SystemFacade system,
+                              @NonNull Context appContext) {
         super(false);
 
         this.stopRequested = new AtomicBoolean(false);
@@ -167,8 +181,19 @@ public class TorrentSessionImpl extends SessionManager
         this.repo = repo;
         this.fs = fs;
         this.system = system;
+        this.appContext = appContext;
         innerListener = new InnerListener();
         loadTorrentsExec = Executors.newCachedThreadPool();
+    }
+
+    /*
+     * True if this session was started with the experimental SAF disk I/O
+     * backend (saf_disk_io), determined dynamically at start() from whether
+     * the configured default save location is a SAF path. See
+     * core/system/SafDiskIoFileProvider and SessionSettings#saveTorrentsIn.
+     */
+    public boolean isSafDiskIoActive() {
+        return safDiskIoActive;
     }
 
     @Override
@@ -820,7 +845,24 @@ public class TorrentSessionImpl extends SessionManager
         SettingsPack settingsPack = params.getSettings();
         settings_pack sp = settingsPack.swig();
 
-        if (settings.posixDiskIo) {
+        /*
+         * Disk I/O backend choice is dynamic, not a separate on/off setting:
+         * if the configured default save location is a SAF path, use the
+         * experimental saf_disk_io backend (see core/system/SafDiskIoFileProvider);
+         * otherwise behave exactly as before. This can fall back to the
+         * regular backend below if the app wasn't built against a
+         * libtorrent4j snapshot that actually includes saf_disk_io -- see
+         * SafDiskIoSupport.
+         */
+        boolean saveInSafPath = !TextUtils.isEmpty(settings.saveTorrentsIn)
+                && Utils.isSafPath(appContext, Uri.parse(settings.saveTorrentsIn));
+        safDiskIoActive = saveInSafPath
+                && SafDiskIoSupport.tryInstall(params, SafFileSystem.getInstance(appContext));
+
+        if (safDiskIoActive) {
+            // Nothing else to do -- SafDiskIoSupport.tryInstall() already
+            // called session_params.set_saf_disk_io_constructor().
+        } else if (settings.posixDiskIo) {
             // Internally set the session to use a simple posix disk I/O back-end, used
             // for systems that don't have a 64-bit virtual address space or don't support
             // memory mapped files. This option only to use in particular situations, like
@@ -1441,6 +1483,36 @@ public class TorrentSessionImpl extends SessionManager
         }
     }
 
+    /*
+     * Guards against the two ways adding a torrent can go wrong under the
+     * dynamically-selected saf_disk_io backend (see start()):
+     *
+     * - A v2/hybrid torrent needs async_hash2, which saf_disk_io doesn't
+     *   implement -- and feeding one to it doesn't just fail cleanly, it
+     *   crashes the process (SIGSEGV inside libtorrent's piece_picker). Has
+     *   to be rejected here, before async_add_torrent, not after.
+     * - Since the backend is chosen once for the whole session (there's no
+     *   per-torrent disk_interface in libtorrent), a torrent whose own save
+     *   path doesn't match the type the session actually started with (e.g.
+     *   a per-torrent override into a classic folder while the session is
+     *   running saf_disk_io) can't be honored either.
+     */
+    private void verifySafDiskIoCompatibility(TorrentInfo ti, File saveDir) {
+        if (!safDiskIoActive)
+            return;
+
+        if (ti != null && ti.hasV2()) {
+            throw new UnsupportedTorrentVersionException(
+                    "BitTorrent v2/hybrid torrents aren't supported while SAF disk I/O is active: " + ti.name());
+        }
+
+        boolean saveDirIsSaf = saveDir != null && SafFileSystem.FakePath.isFakePath(saveDir.getPath());
+        if (!saveDirIsSaf) {
+            throw new MismatchedStorageBackendException(
+                    "This torrent's save path isn't a SAF path, but the running session is using SAF disk I/O: " + saveDir);
+        }
+    }
+
     private void download(byte[] bencode, File saveDir,
                           Priority[] priorities, boolean sequentialDownload,
                           boolean paused) {
@@ -1469,11 +1541,13 @@ public class TorrentSessionImpl extends SessionManager
                 return; /* Found a download with the same hash */
         }
 
+        TorrentInfo ti = TorrentInfo.bdecode(bencode);
+        verifySafDiskIoCompatibility(ti, saveDir);
+
         if (saveDir != null)
             p.setSave_path(saveDir.getAbsolutePath());
 
         if (priorities != null) {
-            TorrentInfo ti = TorrentInfo.bdecode(bencode);
             if (ti.files().numFiles() != priorities.length)
                 throw new IllegalArgumentException("Priorities count should be equals to the number of files");
 
@@ -1529,6 +1603,8 @@ public class TorrentSessionImpl extends SessionManager
             /* Found a download with the same hash */
             return;
         }
+
+        verifySafDiskIoCompatibility(ti, saveDir);
 
         add_torrent_params p = new add_torrent_params();
 

@@ -255,6 +255,7 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         }
         settings.validateHttpsTrackers = validateHttpsTrackers();
         settings.posixDiskIo = posixDiskIo();
+        settings.saveTorrentsIn = saveTorrentsIn();
 
         settings.proxyType = SessionSettings.ProxyType.fromValue(proxyType());
         settings.proxyAddress = proxyAddress();

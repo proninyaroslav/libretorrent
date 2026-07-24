@@ -12,6 +12,15 @@ if (hasKeystoreProperties) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// Local dev only: swaps the libtorrent4j dependency for an unpublished
+// snapshot from proninyaroslav/libtorrent4j's `disk_interface` branch
+// (`./gradlew publishToMavenLocal` in a sibling checkout), so the SAF
+// disk_interface work can be tested here before it's published anywhere.
+// Off by default; never picked up by CI/release builds unless this
+// property is explicitly passed. See settings.gradle and libs.versions.toml.
+def useSafDiskIoSnapshot = providers.gradleProperty("libretorrent.useSafDiskIoSnapshot")
+        .getOrElse("false").toBoolean()
+
 android {
     namespace = 'org.proninyaroslav.libretorrent'
     defaultConfig {
@@ -47,6 +56,22 @@ android {
                 storePassword keystoreProperties['storePassword']
                 keyAlias keystoreProperties['keyAlias']
                 keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    sourceSets {
+        main {
+            if (useSafDiskIoSnapshot) {
+                // Isolated in its own source dir (not plain `main`) because
+                // it references org.libtorrent4j.swig.disk_io_file_provider,
+                // a type that only exists in the SAF disk_interface fork
+                // snapshot, not in the stock published libtorrent4j -- so it
+                // must not be compiled at all for a normal build. The
+                // reflective bridge in core/system/SafDiskIoSupport.java
+                // (always in `main`) is what lets the rest of the app call
+                // into this optionally-present code safely.
+                java.srcDirs += ["src/safDiskIo/java"]
             }
         }
     }
@@ -194,11 +219,22 @@ dependencies {
     implementation libs.acra.mail
 
     /* libtorrent wrapper */
-    implementation libs.libtorrent4j
-    implementation libs.libtorrent4j.android.arm
-    implementation libs.libtorrent4j.android.arm64
-    implementation libs.libtorrent4j.android.x86
-    implementation libs.libtorrent4j.android.x86.x4
+    if (useSafDiskIoSnapshot) {
+        // Only the ABI(s) actually built+published locally need the snapshot
+        // artifact; the rest are harmless to leave on the stock version
+        // since a single dev device only exercises one ABI at a time.
+        implementation libs.libtorrent4j.saf
+        implementation libs.libtorrent4j.saf.android.arm64
+        implementation libs.libtorrent4j.android.arm
+        implementation libs.libtorrent4j.android.x86
+        implementation libs.libtorrent4j.android.x86.x4
+    } else {
+        implementation libs.libtorrent4j
+        implementation libs.libtorrent4j.android.arm
+        implementation libs.libtorrent4j.android.arm64
+        implementation libs.libtorrent4j.android.x86
+        implementation libs.libtorrent4j.android.x86.x4
+    }
 
     /* Other */
     implementation libs.expandablelayout

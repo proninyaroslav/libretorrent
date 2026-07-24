@@ -82,6 +82,21 @@ public class SafFileSystem {
         this.appContext = appContext;
     }
 
+    public Context appContext() {
+        return appContext;
+    }
+
+    /*
+     * Evicts a cached DocumentFile entry (keyed the same way the get/stat/exists
+     * methods above key their cache lookups -- a Uri's or FakePath's toString()).
+     * Needed after an operation that changes what a path resolves to without
+     * this class's own knowledge, e.g. an external rename/move.
+     */
+
+    public static void invalidateCache(@NonNull String cacheKey) {
+        CACHE.remove(cacheKey);
+    }
+
     public record FakePath(Uri safRoot, String relativePath) {
         private static final String SAF_ROOT_TAG_OPEN = "saf_root(";
         private static final String SAF_ROOT_TAG_CLOSE = ");";

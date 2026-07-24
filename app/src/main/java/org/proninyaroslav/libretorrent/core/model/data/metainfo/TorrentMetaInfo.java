@@ -58,6 +58,10 @@ public class TorrentMetaInfo implements Parcelable {
     public int fileCount = 0;
     public int pieceLength = 0;
     public int numPieces = 0;
+    /* True for BitTorrent v2 and v1+v2 hybrid torrents. Relevant because SAF
+     * disk I/O (see core/system/SafDiskIoFileProvider) can't handle these --
+     * async_hash2 (BEP 52 per-block hashing) isn't implemented there. */
+    public boolean hasV2 = false;
     public ArrayList<BencodeFileItem> fileList = new ArrayList<>();
 
     public TorrentMetaInfo(@NonNull String torrentName, @NonNull String sha1hash) {
@@ -127,6 +131,7 @@ public class TorrentMetaInfo implements Parcelable {
         fileList = Utils.getFileList(info.files());
         pieceLength = info.pieceLength();
         numPieces = info.numPieces();
+        hasV2 = info.hasV2();
     }
 
     public TorrentMetaInfo(Parcel source) {
@@ -141,6 +146,7 @@ public class TorrentMetaInfo implements Parcelable {
         source.readTypedList(fileList, BencodeFileItem.CREATOR);
         pieceLength = source.readInt();
         numPieces = source.readInt();
+        hasV2 = source.readByte() != 0;
     }
 
     @Override
@@ -160,6 +166,7 @@ public class TorrentMetaInfo implements Parcelable {
         dest.writeTypedList(fileList);
         dest.writeInt(pieceLength);
         dest.writeInt(numPieces);
+        dest.writeByte((byte) (hasV2 ? 1 : 0));
     }
 
     public static final Parcelable.Creator<TorrentMetaInfo> CREATOR =
