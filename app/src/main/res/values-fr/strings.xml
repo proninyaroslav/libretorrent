@@ -612,4 +612,13 @@
     <string name="enable_journal">Activer la journalisation</string>
     <string name="scroll_up">Défiler en haut</string>
     <string name="scroll_down">Défiler en bas</string>
+    <string name="current_storage"></string>
+    <string name="create"></string>
+    <string name="pref_proxy_require_all_connections_summary"></string>
+    <string name="pref_locale_system_default"></string>
+    <string name="pref_locale_summary"></string>
+    <string name="select"></string>
+    <string name="color_picker"></string>
+    <string name="pref_proxy_require_all_connections_title"></string>
+    <string name="feed_articles"></string>
 </resources>
