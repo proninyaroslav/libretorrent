@@ -270,7 +270,7 @@
     <string name="pref_speed_category">Velocitat</string>
     <string name="pref_max_download_speed_title">Velocitat màx. ⬇</string>
     <string name="pref_max_upload_speed_title">Velocitat màx. ⬆</string>
-    <string name="pref_max_connections_title">Nombre de connexions màx.</string>
+    <string name="pref_max_connections_title">Nombre màxim de connexions</string>
     <string name="pref_max_connections_summary">(2 connexions mín.)</string>
     <string name="pref_max_active_uploads_title">Nombre màx. de pujades actives</string>
     <string name="pref_max_active_downloads_title">Nombre màx. de baixades actives</string>
@@ -377,7 +377,7 @@
     <string name="pref_feed_start_torrents_summary">Baixa els torrents afegits.</string>
     <string name="pref_feed_remove_duplicates_summary">Omet la baixada de títols del fitxer ja existents.</string>
     <!-- Streaming settings -->
-    <string name="pref_streaming_enable_title">Streaming</string>
+    <string name="pref_streaming_enable_title">Configuració de la retransmissió en viu</string>
     <string name="pref_streaming_enable_summary">Permet baixar fitxers individuals des d\'un torrent utilitzant un navegador web o reproductor multimèdia utilitzant adreces URL HTTP/S.</string>
     <string name="pref_streaming_hostname">Hostname</string>
     <string name="pref_streaming_port">Port</string>
@@ -481,7 +481,7 @@
     <string name="journal_started_recording">S\'ha iniciat l\'enregistrament</string>
     <string name="pref_journal_max_stored_entries">Nombre màxim d\'entrades emmagatzemades al registre</string>
     <string name="pref_header_scheduling">Programació</string>
-    <string name="pref_header_streaming">Streaming</string>
+    <string name="pref_header_streaming">Retransmissió enm viu</string>
     <string name="pref_save_torrent_files_title">Desa els fitxers .torrent</string>
     <string name="pref_move_after_download_in_title">Mou després de finalitzar la baixada a</string>
     <string name="pref_save_torrent_files_in_title">Desa els fitxers .torrent a…</string>
@@ -617,4 +617,8 @@
         <item quantity="many">%1$s %2$d fitxers</item>
         <item quantity="other">%1$s %2$d fitxers</item>
     </plurals>
+    <string name="pref_proxy_require_all_connections_summary">Desactiva DHT, la descoberta de serveis locals, UPnP i NAT-PMP mentre el servidor intermediari (proxy) està actiu. Aquestes funcionalitats no es poden encaminar a través d\'un servidor intermediari i, si estiguessin actives, exposarien la vostra adreça IP real i les consultes DNS, fins i tot amb un servidor intermediari configurat.</string>
+    <string name="pref_locale_system_default">Predeterminat del sistema</string>
+    <string name="pref_locale_summary">Canvia l\'idioma de l\'aplicació</string>
+    <string name="pref_proxy_require_all_connections_title">Requerir un servidor intermediari per a totes les connexions</string>
 </resources>
