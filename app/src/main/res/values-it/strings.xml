@@ -616,10 +616,4 @@
         <item quantity="many">%1$s • %2$d file</item>
         <item quantity="other">%1$s • %2$d file</item>
     </plurals>
-    <string name="pref_theme_black_backgrounds_summary"></string>
-    <string name="pref_proxy_require_all_connections_summary"></string>
-    <string name="pref_black_backgrounds"></string>
-    <string name="pref_locale_system_default"></string>
-    <string name="pref_locale_summary"></string>
-    <string name="pref_proxy_require_all_connections_title"></string>
 </resources>

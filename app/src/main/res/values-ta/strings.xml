@@ -616,8 +616,4 @@
     <string name="pref_locale_title">மொழி</string>
     <string name="pref_theme_black_backgrounds_summary">இருண்ட தீமில் கருப்பு பின்னணியைப் பயன்படுத்தவும்</string>
     <string name="pref_black_backgrounds">கருப்பு பின்னணி</string>
-    <string name="pref_proxy_require_all_connections_summary"></string>
-    <string name="pref_locale_system_default"></string>
-    <string name="pref_locale_summary"></string>
-    <string name="pref_proxy_require_all_connections_title"></string>
 </resources>

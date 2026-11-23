@@ -553,8 +553,4 @@
     </plurals>
     <string name="select">Lựa chọn</string>
     <string name="feed_articles">Tin tức</string>
-    <string name="pref_proxy_require_all_connections_summary"></string>
-    <string name="pref_locale_system_default"></string>
-    <string name="pref_locale_summary"></string>
-    <string name="pref_proxy_require_all_connections_title"></string>
 </resources>
