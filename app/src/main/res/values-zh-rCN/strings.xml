@@ -619,4 +619,24 @@
     <string name="pref_locale_system_default">系统默认</string>
     <string name="pref_proxy_require_all_connections_title">要求所有连接均使用代理</string>
     <string name="pref_proxy_require_all_connections_summary">使用代理时禁用 DHT、本地服务发现、UPnP 和 NAT−PMP。这些功能无法通过代理进行路由，否则即使配置了代理，也会暴露真实 IP 地址和 DNS 查询。</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">I2P 设置</string>
+    <string name="pref_i2p_enabled">启用 I2P</string>
+    <string name="pref_i2p_enabled_summary">通过 SAM 桥连接到 I2P 网络</string>
+    <string name="pref_i2p_hostname">SAM 桥主机名</string>
+    <string name="pref_i2p_hostname_summary">I2P SAM 桥地址（默认：127.0.0.1）</string>
+    <string name="pref_i2p_port">SAM 桥端口</string>
+    <string name="pref_i2p_port_summary">I2P SAM 桥端口（默认：7656）</string>
+    <string name="pref_i2p_allow_mixed">允许混合 swarm</string>
+    <string name="pref_i2p_allow_mixed_summary">在 I2P torrent swarm 中允许常规 (非 I2P) peer</string>
+    <string name="pref_i2p_advanced_title">高级隧道设置</string>
+    <string name="pref_i2p_inbound_quantity">传入隧道数量</string>
+    <string name="pref_i2p_outbound_quantity">传出隧道数量</string>
+    <string name="pref_i2p_inbound_length">传入隧道长度</string>
+    <string name="pref_i2p_outbound_length">传出隧道长度</string>
+    <string name="pref_i2p_inbound_length_variance">传入长度差异</string>
+    <string name="pref_i2p_outbound_length_variance">传出长度差异</string>
+    <string name="i2p_settings_applied">已应用 I2P 设置</string>
+    <string name="i2p_settings_apply_after_reboot">将在重启后应用 I2P 设置</string>
+    <string name="peer_i2p">I2P peer</string>
 </resources>
