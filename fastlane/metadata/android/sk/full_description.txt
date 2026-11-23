@@ -1,19 +1,19 @@
-* Licensed GPLv3+. Use, see, change and share; with all.
-* BitTorrent 2.0 and WebTorrent support
-* Select which files to download.
-* Move files while downloading.
-* Auto-move downloaded files to another folder or external drive.
-* Stream files, with sequential downloads.
-* Android TV.
-* Material design, dark and black theme, and tablet UI.
-* Customisable network, battery, and UI settings, etc.
-* 35+ translations.
-* Scheduling.
-* Auto-downloading, with Atom/RSS manager.
-* Create torrents, with many and big files.
-* HTTP\S and magnet links.
-* DHT, PeX, encryption, LSD, UPnP, NAT*PMP, µTP.
-* IP filtering (eMule dat and PeerGuardian).
-* Supports proxy for trackers and peers.
-* Based on libtorrent4j.
-* And more.
+* Licencia GPLv3+. Používajte, prezerajte, upravujte a zdieľajte; so všetkými.
+* Podpora BitTorrent 2.0 a WebTorrent
+* Výber súborov, ktoré sa majú stiahnuť
+* Presúvanie súborov počas sťahovania
+* Automatické presúvanie stiahnutých súborov do iného priečinka alebo na externý disk
+* Streamovanie súborov so sekvenčným sťahovaním
+* Android TV
+* Material design, tmavá a čierna téma a rozhranie pre tablety
+* Prispôsobiteľné nastavenia siete, batérie a používateľského rozhrania a ďalšie
+* Viac ako 35 prekladov
+* Plánovanie
+* Automatické sťahovanie so správcom Atom/RSS
+* Vytváranie torrentov s množstvom a veľkými súbormi
+* Odkazy HTTP/S a magnet
+* DHT, PeX, šifrovanie, LSD, UPnP, NAT-PMP, µTP
+* Filtrovanie IP (eMule dat a PeerGuardian)
+* Podpora proxy pre trackery a peerov
+* Založené na libtorrent4j
+* A mnoho ďalšieho.
