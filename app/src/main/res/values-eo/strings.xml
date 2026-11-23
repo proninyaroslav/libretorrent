@@ -553,4 +553,6 @@
     <string name="feed_articles"></string>
     <string name="scroll_up"></string>
     <string name="pref_validate_https_trackers_summary"></string>
+    <string name="pref_scheduling_switch_wifi_summary"></string>
+    <string name="pref_foreground_notify_combined_pause_button_summary"></string>
 </resources>
