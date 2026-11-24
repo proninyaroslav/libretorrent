@@ -621,4 +621,24 @@
     <string name="pref_locale_system_default">Systemstandard</string>
     <string name="pref_proxy_require_all_connections_title">Kräv proxy för alla anslutningar</string>
     <string name="pref_proxy_require_all_connections_summary">Inaktiverar DHT, Local Service Discovery, UPnP och NAT-PMP medan proxyn är aktiv. Dessa funktioner kan inte dirigeras via en proxy och skulle annars exponera din riktiga IP-adress och DNS-frågor även med en konfigurerad proxy.</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">I2P inställningar</string>
+    <string name="pref_i2p_enabled">Aktivera I2P</string>
+    <string name="pref_i2p_enabled_summary">Anslut till I2P-nätverk via en SAM-brygga</string>
+    <string name="pref_i2p_hostname">SAM brygga värdnamn</string>
+    <string name="pref_i2p_hostname_summary">I2P SAM-bryggadress (standard: 127.0.0.1)</string>
+    <string name="pref_i2p_port">SAM-bryggport</string>
+    <string name="pref_i2p_port_summary">I2P SAM-bryggport (standard: 7656)</string>
+    <string name="pref_i2p_allow_mixed">Tillåt mixade svärmar</string>
+    <string name="pref_i2p_allow_mixed_summary">Tillåt vanliga (icke-I2P) noder i I2P-torrentsvärmar</string>
+    <string name="pref_i2p_advanced_title">Avancerade tunnelinställningar</string>
+    <string name="pref_i2p_inbound_quantity">Inkommande tunnelkvantitet</string>
+    <string name="pref_i2p_outbound_quantity">Utgående tunnelkvantitet</string>
+    <string name="pref_i2p_inbound_length">Ingående tunnellängd</string>
+    <string name="pref_i2p_outbound_length">Utgående tunnellängd</string>
+    <string name="pref_i2p_inbound_length_variance">Varians för inkommande längd</string>
+    <string name="pref_i2p_outbound_length_variance">Utgående längdvarians</string>
+    <string name="i2p_settings_applied">I2P-inställningar tillämpade</string>
+    <string name="i2p_settings_apply_after_reboot">I2P-inställningarna tillämpas efter omstart</string>
+    <string name="peer_i2p">I2P jämlikar</string>
 </resources>
