@@ -63,7 +63,9 @@
     <string name="error_select_folder">Cannot open the selected folder</string>
     <string name="open_file">Open file</string>
     <string name="settings">Settings</string>
-    <string name="ip_filter_add_error">Could not add IP filter (%1$d failed). Maybe the file is damaged or in the wrong format?</string>
+    <plurals name="ip_filter_add_error">
+        <item quantity="one">Could not add IP filter (%1$d failed). Maybe the file is damaged or in the wrong format.</item>
+    </plurals>
     <string name="ip_filter_add_success">IP filter added</string>
     <string name="proxy_settings_applied">Using the new proxy server settings.</string>
     <string name="proxy_settings_apply_after_reboot">Restart the app to use the new proxy settings.</string>
@@ -167,13 +169,17 @@
 \nThere are other sources on the project page.</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Add torrent</string>
-    <string name="error_decode_torrent">Could not decode .torrent file. Maybe it is damaged or in the wrong format?</string>
+    <plurals name="error_decode_torrent">
+        <item quantity="one">Could not decode .torrent file. Maybe it is damaged or in the wrong format.</item>
+    </plurals>
     <string name="error_io_torrent">Could not read the .torrent file</string>
     <string name="error_fetch_link">Could not fetch data from the link</string>
     <string name="error_fetch_torrent_metadata">Could not fetch metadata</string>
     <string name="error_invalid_link_or_path">Invalid link or torrent path</string>
     <string name="error_add_torrent">Could not add the torrent</string>
-    <string name="error_file_not_found_add_torrent">Could not add the torrent. Maybe the .torrent file moved, or got deleted?</string>
+    <plurals name="error_file_not_found_add_torrent">
+        <item quantity="one">Could not add the torrent. Maybe the .torrent file moved, or got deleted.</item>
+    </plurals>
     <string name="error_io_add_torrent">Cannot add the torrent due to an I/O error.</string>
     <string name="torrent_exist">Since the torrent already exists they were merged.</string>
     <string name="error_field_required">Required field</string>
@@ -368,7 +374,6 @@
     <string name="torrent_version_entries_hybrid">Hybrid</string>
     <string name="torrent_version_entries_v1_only">V1 only</string>
     <string name="torrent_version_entries_v2_only">V2 only</string>
-
     <string name="invalid_url">Invalid URL: %1$s</string>
     <string name="folder_is_empty">The selected folder is empty or all its files are excluded by the filter.</string>
     <string name="error_create_torrent">Could not create torrent</string>
@@ -635,7 +640,7 @@
         <item quantity="many">%1$s \u2022 %2$d files</item>
         <item quantity="other">%1$s \u2022 %2$d files</item>
     </plurals>
-<!-- I2P settings -->
+    <!-- I2P settings -->
     <string name="pref_header_i2p">I2P</string>
     <string name="pref_i2p_settings_title">I2P settings</string>
     <string name="pref_i2p_enabled">Enable I2P</string>
