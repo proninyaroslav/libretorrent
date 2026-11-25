@@ -220,7 +220,7 @@
     <string name="theme_settings_apply_after_reboot">יש להפעיל את היישום מחדש כדי להשתמש בערכת העיצוב החדשה.</string>
     <string name="proxy_settings_apply_after_reboot">כדי להשתמש בהגדרות המתווך החדשות, יש להפעיל את היישום מחדש.</string>
     <string name="restore_torrent_error">לא ניתן לשחזר טורנט מהפעלה קודמת.</string>
-    <string name="error_decode_torrent">לא ניתן לפענח את קובץ הטורנט. אולי הוא פגום או בפורמט שגוי?</string>
+    <string name="error_decode_torrent">לא ניתן לפענח את קובץ הטורנט. אולי הוא פגום או במבנה שגוי.</string>
     <string name="error_add_torrent">לא ניתן להוסיף את הטורנט</string>
     <string name="error_free_space">אין מספיק מקום להורדת הקבצים שנבחרו.</string>
     <string name="save_torrent_file_successfully">קובץ הטורנט נשמר</string>
@@ -241,7 +241,7 @@
     <string name="pref_foreground_notify_sorting_entries_4">גודל (הכי קטן ראשון)</string>
     <string name="pref_enable_roaming_summary">הורד רק אם המכשיר אינו בנדידה.</string>
     <string name="pref_cpu_do_not_sleep_summary">השתמש אם מהירות ההורדה יורדת כשהמסך נכבה. (מגדיל את השימוש בסוללה.)</string>
-    <string name="pref_shutdown_downloads_complete_summary">מכבה את האפליקציה כשכל הטורנטים ירדו.</string>
+    <string name="pref_shutdown_downloads_complete_summary">כיבוי היישומון כשכל הטורנטים ירדו.</string>
     <string name="pref_download_and_upload_only_when_charging_summary">לא מועברים קבצים אלא אם המכשיר בטעינה. (משהה את כל הטורנטים כאשר אינו מחובר למטען.)</string>
     <string name="pref_default_trackers_list_summary">רשימת טראקרים, המשמשת במקרים הבאים: \n1. בעת הוספת טורנט, רשימת ברירת המחדל מתווספת אוטומטית לרשימת הטורנט. \n2. משמש להבאת קישורי מגנט.</string>
     <string name="pref_enable_roaming_title">נדידה</string>
@@ -265,7 +265,7 @@
     <string name="piece_size_entries_6">512 KiB</string>
     <string name="piece_size_entries_12">32 MiB</string>
     <string name="pref_theme_entries_2">שחורה</string>
-    <string name="pref_keep_alive_summary">משאיר את האפליקציה פועלת ברקע. (עדיין מכבד את סגירת האפליקציה כאשר כל ההורדות מסתיימות.)</string>
+    <string name="pref_keep_alive_summary">משאיר את היישום פועל ברקע. (עדיין מכבד את סגירת היישום כאשר כל ההורדות מסתיימות.)</string>
     <string name="pref_enable_dht_summary">מאפשר מציאת אחרים ללא טראקר. (מגדיל את השימוש בסוללה.)</string>
     <string name="peer_connection_type_web">Web</string>
     <string name="error_cannot_delete_channel">לא ניתן למחוק ערוץ</string>
@@ -283,7 +283,7 @@
     <string name="journal_filter_peer_log">לוג חיבור</string>
     <string name="pref_journal_save_log_to">שמור לוג ב…</string>
     <string name="pref_foreground_notify_sorting_entries_10">פופולריות (הכי קטן ראשון)</string>
-    <string name="error_file_not_found_add_torrent">לא ניתן להוסיף את הטורנט. אולי קובץ הטורנט הועבר או נמחק?</string>
+    <string name="error_file_not_found_add_torrent">לא ניתן להוסיף את הטורנט. אולי קובץ הטורנט הועבר או נמחק.</string>
     <string name="delete_selected_channels">למחוק את הערוצים שנבחרו?</string>
     <string name="piece_size_entries_1">16 KiB</string>
     <string name="journal_filter_dht_log">DHT לוג</string>
@@ -407,7 +407,7 @@
     <string name="delete_selected_torrent">למחוק את הטורנט שנבחר? (לא ניתן לביטול.)</string>
     <string name="delete_selected_torrents">למחוק את הטורנטים שנבחרו? (לא ניתן לביטול.)</string>
     <string name="error_open_torrent_file">לא ניתן לפתוח את קובץ הטורנט.</string>
-    <string name="ip_filter_add_error">לא ניתן להוסיף מסנן IP (%1$d נכשל). אולי הקובץ פגום או שהתסדיר שגוי?</string>
+    <string name="ip_filter_add_error">לא ניתן להוסיף מסנן IP (%1$d נכשל). אולי הקובץ פגום או שהתסדיר שגוי.</string>
     <string name="app_running_in_the_background">רץ ברקע…</string>
     <string name="upload_torrent_into">להעלות אל…</string>
     <string name="torrent_created_in_program">נוצר בתוכנה</string>
@@ -508,7 +508,7 @@
     <string name="pref_validate_https_trackers_summary">האישור של טראקרים עם HTTPS ומשתפי אינטרנט עם HTTPS יאומת במאגר אישורי המערכת.</string>
     <string name="pref_proxy_peers_too_summary">חיבורים לטראקרים, לאחרים ולמשתפי-web הם דרך פרוקסי. לא משפיע על DHT.</string>
     <string name="pref_proxy_requires_auth_summary">‫אזהרה: הסיסמה נשמרה כקובץ רגיל.</string>
-    <string name="pref_enable_scheduling_start_summary">הפעל את האפליקציה בזמן מוגדר. טורנטים פועלים בהתאם למצבם לפני שהאחרון נכבה.</string>
+    <string name="pref_enable_scheduling_start_summary">הפעלת היישומון בזמן מוגדר. טורנטים פועלים בהתאם למצבם לפני שהאחרון נכבה.</string>
     <string name="session_stats_dht_nodes">צומתי DHT‏: %1$d</string>
     <string name="torrent_leechers">מורידים</string>
     <string name="torrent_hash_sum">סיכום ביקורת</string>
@@ -553,4 +553,30 @@
         <item quantity="other">%1$s • %2$d קבצים</item>
     </plurals>
     <string name="pref_locale_title">שפה</string>
+    <string name="pref_locale_summary">החלפת שפת היישום</string>
+    <string name="pref_locale_system_default">ברירת המחדל של המערכת</string>
+    <string name="pref_theme_black_backgrounds_summary">להשתמש ברקעים שחורים עם ערכה כהה</string>
+    <string name="pref_black_backgrounds">רקעים שחורים</string>
+    <string name="pref_proxy_require_all_connections_title">לדרוש מתווך לכל החיבורים</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">הגדרות I2P</string>
+    <string name="pref_i2p_enabled">הפעלת I2P</string>
+    <string name="pref_i2p_enabled_summary">התחברות לרשת I2P דרך גישור SAM</string>
+    <string name="pref_i2p_hostname">שם מארח גישור SAM</string>
+    <string name="pref_i2p_port">פתחת גישור SAM</string>
+    <string name="peer_i2p">עמית I2P</string>
+    <string name="pref_i2p_allow_mixed">לאפשר נחילים מעורבים</string>
+    <string name="pref_i2p_allow_mixed_summary">לאפשר עמיתים רגילים (שאינם I2P) בנחילי טורנטים מסוג I2P</string>
+    <string name="pref_i2p_advanced_title">הגדרות תיעול מתקדמות</string>
+    <string name="pref_i2p_inbound_quantity">כמות תיעול נכנסת</string>
+    <string name="pref_i2p_outbound_quantity">כמות תיעול יוצאת</string>
+    <string name="pref_i2p_inbound_length">אורך תיעול נכנס</string>
+    <string name="pref_i2p_outbound_length">אורך תיעול יוצא</string>
+    <string name="pref_i2p_inbound_length_variance">שוני אורך נכנס</string>
+    <string name="pref_i2p_outbound_length_variance">שוני אורך יוצא</string>
+    <string name="i2p_settings_applied">הגדרות I2P חלו</string>
+    <string name="i2p_settings_apply_after_reboot">הגדרות I2P יחולו לאחר הפעלה מחדש</string>
+    <string name="pref_i2p_hostname_summary">כתובת גישור SAM ל־I2P (ברירת מחדל: 127.0.0.1)</string>
+    <string name="pref_i2p_port_summary">פתחת גישור SAM ל־I2P (ברירת מחדל: 7656)</string>
+    <string name="pref_proxy_require_all_connections_summary">השבתת DHT, גילוי שירותים מקומיים, UPnP ו־NAT-PMP בזמן שהמתווך פעיל. אי אפשר לנתב את השירותים האלה דרך מתווך כיוון שחשיפתם תחשוף גם את כתובת ה־IP האמתית שלך ושאילתות DNS אפילו כשמתווך מוגדר.</string>
 </resources>
