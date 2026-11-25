@@ -60,7 +60,7 @@
     <string name="error_open_torrent_file">Det går inte att öppna .torrent-filen</string>
     <string name="open_file">Öppna fil</string>
     <string name="settings">Inställningar</string>
-    <string name="ip_filter_add_error">Det gick inte att lägga till IP-filtret (%1$d misslyckades). Kanske är filen skadad eller har fel format?</string>
+    <string name="ip_filter_add_error">Det gick inte att lägga till IP-filtret (%1$d misslyckades). Kanske är filen skadad eller har fel format.</string>
     <string name="ip_filter_add_success">IP-filtret lades till</string>
     <string name="proxy_settings_applied">Använder de nya inställningarna för proxyservern.</string>
     <string name="proxy_settings_apply_after_reboot">Starta om appen för att använda de nya inställningarna för proxyservern.</string>
@@ -128,12 +128,12 @@
     <string name="perm_denied_warning">Lagringstillstånd krävs för att hämta torrenter och komma åt .torrent-filer. Vill du verkligen avfärda detta tillstånd?</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Lägg till torrent</string>
-    <string name="error_decode_torrent">Det gick inte att avkoda .torrent-filen. Den kanske är skadad eller i ett felaktigt format?</string>
+    <string name="error_decode_torrent">Det gick inte att avkoda .torrent-filen. Den kanske är skadad eller i ett felaktigt format.</string>
     <string name="error_io_torrent">Det gick inte att läsa .torrent-filen</string>
     <string name="error_fetch_link">Det gick inte att hämta data från länken</string>
     <string name="error_invalid_link_or_path">Ogiltig länk eller torrentsökväg</string>
     <string name="error_add_torrent">Det gick inte att lägga till torrenten</string>
-    <string name="error_file_not_found_add_torrent">Det gick inte att lägga till torrenten. Kanske har .torrent-filen flyttats eller tagits bort?</string>
+    <string name="error_file_not_found_add_torrent">Det gick inte att lägga till torrenten. Kanske har .torrent-filen flyttats eller tagits bort.</string>
     <string name="error_io_add_torrent">Det går inte att lägga till torrenten på grund av ett I/O-fel.</string>
     <string name="torrent_exist">Eftersom att torrenten redan finns så slogs de ihop.</string>
     <string name="error_field_required">Obligatoriskt fält</string>
