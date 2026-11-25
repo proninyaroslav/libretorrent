@@ -61,7 +61,7 @@
     <string name="error_open_torrent_file">无法打开 .torrent 文件</string>
     <string name="open_file">打开文件</string>
     <string name="settings">设置</string>
-    <string name="ip_filter_add_error">无法添加 IP 筛选器（失败 %1$d 个）。可能文件已损坏或格式不正确？</string>
+    <string name="ip_filter_add_error">无法添加 IP 筛选器（失败 %1$d 个）。可能文件已损坏或格式不正确。</string>
     <string name="ip_filter_add_success">已添加 IP 筛选器</string>
     <string name="proxy_settings_applied">使用新的代理服务器设置。</string>
     <string name="proxy_settings_apply_after_reboot">重新启动应用程序来使用新的代理设置。</string>
@@ -154,12 +154,12 @@
     <string name="perm_denied_warning">下载种子和访问 .torrent 文件需要存储权限。是否确实要拒绝此权限？</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">添加种子</string>
-    <string name="error_decode_torrent">无法解码 .torrent 文件。可能文件已损坏或格式不正确？</string>
+    <string name="error_decode_torrent">无法解码 .torrent 文件。可能文件已损坏或格式不正确。</string>
     <string name="error_io_torrent">无法读取 .torrent 文件</string>
     <string name="error_fetch_link">无法从链接提取数据</string>
     <string name="error_invalid_link_or_path">无效链接或种子路径</string>
     <string name="error_add_torrent">无法添加种子文件</string>
-    <string name="error_file_not_found_add_torrent">无法添加种子。可能是因为 .torrent 文件被移动或删除了？</string>
+    <string name="error_file_not_found_add_torrent">无法添加种子。可能是因为 .torrent 文件被移动或删除了。</string>
     <string name="error_io_add_torrent">因 I/O 错误无法添加种子文件。</string>
     <string name="torrent_exist">由于该种子已存在，两者已被合并。</string>
     <string name="error_field_required">必填字段</string>
