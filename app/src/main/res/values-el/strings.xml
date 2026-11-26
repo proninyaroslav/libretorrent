@@ -61,7 +61,7 @@
     <string name="error_open_torrent_file">Δεν μπορεί να ανοιχτεί το αρχείο .torrent</string>
     <string name="open_file">Άνοιγμα αρχείου</string>
     <string name="settings">Ρυθμίσεις</string>
-    <string name="ip_filter_add_error">Δεν ήταν δυνατή η προσθήκη φίλτρου IP (%1$d απέτυχε). Ίσως το αρχείο είναι κατεστραμμένο ή έχει λάθος μορφή;</string>
+    <string name="ip_filter_add_error">Δεν ήταν δυνατή η προσθήκη φίλτρου IP (%1$d απέτυχε). Ίσως το αρχείο είναι κατεστραμμένο ή έχει λάθος μορφή.</string>
     <string name="ip_filter_add_success">Το φίλτρο IP προστέθηκε</string>
     <string name="proxy_settings_applied">Χρήση των νέων ρυθμίσεων διακομιστή μεσολάβησης.</string>
     <string name="proxy_settings_apply_after_reboot">Επανεκκινήστε την εφαρμογή για να χρησιμοποιήσετε τις νέες ρυθμίσεις διακομιστή μεσολάβησης.</string>
@@ -154,12 +154,12 @@
     <string name="perm_denied_warning">Η πρόσβαση στον αποθηκευτικό χώρο είναι απαραίτητη για τη λήψη torrent και την πρόσβαση στα αρχεία .torrent. Θέλετε σίγουρα να μην επιτρέψετε αυτήν την άδεια;</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Προσθήκη torrent</string>
-    <string name="error_decode_torrent">Δεν ήταν δυνατή η αποκωδικοποίηση του αρχείου .torrent. Ίσως είναι κατεστραμμένο ή σε λάθος μορφή;</string>
+    <string name="error_decode_torrent">Δεν ήταν δυνατή η αποκωδικοποίηση του αρχείου .torrent. Ίσως είναι κατεστραμμένο ή σε λάθος μορφή.</string>
     <string name="error_io_torrent">Δεν ήταν δυνατή η ανάγνωση του αρχείου .torrent</string>
     <string name="error_fetch_link">Δεν ήταν δυνατή η ανάκτηση δεδομένων από τον σύνδεσμο</string>
     <string name="error_invalid_link_or_path">Μη έγκυρος σύνδεσμος ή διαδρομή torrent</string>
     <string name="error_add_torrent">Δεν ήταν δυνατή η προσθήκη του torrent</string>
-    <string name="error_file_not_found_add_torrent">Δεν ήταν δυνατή η προσθήκη του torrent. Ίσως το αρχείο .torrent μετακινήθηκε ή διαγράφηκε;</string>
+    <string name="error_file_not_found_add_torrent">Δεν ήταν δυνατή η προσθήκη του torrent. Ίσως το αρχείο .torrent μετακινήθηκε ή διαγράφηκε.</string>
     <string name="error_io_add_torrent">Αδύνατη η προσθήκη του torrent λόγω σφάλματος εισόδου/εξόδου.</string>
     <string name="torrent_exist">Το torrent υπάρχει ήδη. Εγινε συγχώνευση.</string>
     <string name="error_field_required">Απαιτούμενο πεδίο</string>
@@ -620,4 +620,24 @@
     <string name="pref_locale_system_default">Συστήματος</string>
     <string name="pref_proxy_require_all_connections_title">Απαίτηση διακομιστή μεσολάβησης για όλες τις συνδέσεις</string>
     <string name="pref_proxy_require_all_connections_summary">Απενεργοποιεί το DHT, την τοπική ανακάλυψη υπηρεσιών, το UPnP και το NAT-PMP όσο ο διακομιστής μεσολάβησης είναι ενεργός. Αυτές οι λειτουργίες δεν μπορούν να δρομολογηθούν μέσω διακομιστή μεσολάβησης και διαφορετικά θα εξέθεταν την πραγματική σας διεύθυνση IP και τα ερωτήματα DNS, ακόμη και με διαμορφωμένο διακομιστή μεσολάβησης.</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">Ρυθμίσεις I2P</string>
+    <string name="pref_i2p_enabled">Ενεργοποίηση I2P</string>
+    <string name="pref_i2p_enabled_summary">Σύνδεση στο δίκτυο I2P μέσω γέφυρας SAM</string>
+    <string name="pref_i2p_hostname">Όνομα κεντρικού υπολογιστή γέφυρας SAM</string>
+    <string name="pref_i2p_hostname_summary">Διεύθυνση γέφυρας I2P SAM (προεπιλογή: 127.0.0.1)</string>
+    <string name="pref_i2p_port">Θύρα γέφυρας SAM</string>
+    <string name="pref_i2p_port_summary">Θύρα γέφυρας I2P SAM (προεπιλογή: 7656)</string>
+    <string name="pref_i2p_allow_mixed">Επιτρέψτε μικτά σμήνη</string>
+    <string name="pref_i2p_allow_mixed_summary">Επιτρέψτε κανονικές (μη I2P) συνδέσεις σε σμήνη torrent I2P</string>
+    <string name="pref_i2p_advanced_title">Προηγμένες ρυθμίσεις σήραγγας</string>
+    <string name="pref_i2p_inbound_quantity">Εισερχόμενη ποσότητα σήραγγας</string>
+    <string name="pref_i2p_outbound_quantity">Εξερχόμενη ποσότητα σήραγγας</string>
+    <string name="pref_i2p_inbound_length">Εισερχόμενο μήκος σήραγγας</string>
+    <string name="pref_i2p_outbound_length">Εξερχόμενη μήκος σήραγγας</string>
+    <string name="pref_i2p_inbound_length_variance">Διακύμανση εισερχόμενου μήκους</string>
+    <string name="pref_i2p_outbound_length_variance">Διακύμανση εξερχόμενου μήκους</string>
+    <string name="i2p_settings_applied">Οι ρυθμίσεις I2P εφαρμόσθηκαν</string>
+    <string name="i2p_settings_apply_after_reboot">Οι ρυθμίσεις I2P θα εφαρμοστούν μετά την επανεκκίνηση</string>
+    <string name="peer_i2p">Σύνδεση I2P</string>
 </resources>
