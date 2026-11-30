@@ -40,6 +40,8 @@ public class SettingsRepositoryImplTest {
 
             var reloaded = new SettingsRepositoryImpl(ApplicationProvider.getApplicationContext());
             assertEquals(savedLimit, reloaded.readSessionSettings().downloadRateLimit);
+            repository.maxDownloadSpeedLimit(0);
+            assertEquals(0, reloaded.readSessionSettings().downloadRateLimit);
         } finally {
             repository.maxDownloadSpeedLimit(originalLimit);
         }

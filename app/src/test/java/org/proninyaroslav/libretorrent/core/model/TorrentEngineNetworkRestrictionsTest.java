@@ -19,24 +19,45 @@
 
 package org.proninyaroslav.libretorrent.core.model;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 
+import java.util.ArrayList;
+import java.util.Collection;
+
+@RunWith(Parameterized.class)
 public class TorrentEngineNetworkRestrictionsTest {
-    @Test
-    public void unmeteredConnectionDoesNotOverrideRoamingRestriction() {
-        assertTrue(TorrentEngine.shouldPauseForNetwork(true, true, () -> true, () -> false));
+    @Parameterized.Parameters(name = "roamingRestriction={0}, unmeteredOnly={1}, roaming={2}, metered={3}")
+    public static Collection<Object[]> combinations() {
+        Collection<Object[]> cases = new ArrayList<>();
+        for (boolean roamingRestriction : new boolean[]{false, true})
+            for (boolean unmeteredOnly : new boolean[]{false, true})
+                for (boolean roaming : new boolean[]{false, true})
+                    for (boolean metered : new boolean[]{false, true})
+                        cases.add(new Object[]{roamingRestriction, unmeteredOnly, roaming, metered});
+        return cases;
+    }
+
+    private final boolean roamingRestriction;
+    private final boolean unmeteredOnly;
+    private final boolean roaming;
+    private final boolean metered;
+
+    public TorrentEngineNetworkRestrictionsTest(boolean roamingRestriction, boolean unmeteredOnly,
+                                                boolean roaming, boolean metered) {
+        this.roamingRestriction = roamingRestriction;
+        this.unmeteredOnly = unmeteredOnly;
+        this.roaming = roaming;
+        this.metered = metered;
     }
 
     @Test
-    public void meteredConnectionPausesEvenWhenNotRoaming() {
-        assertTrue(TorrentEngine.shouldPauseForNetwork(true, true, () -> false, () -> true));
-    }
-
-    @Test
-    public void unmeteredConnectionWithoutRoamingContinues() {
-        assertFalse(TorrentEngine.shouldPauseForNetwork(true, true, () -> false, () -> false));
+    public void pausesWhenAnyEnabledRestrictionApplies() {
+        boolean expected = (roamingRestriction && roaming) || (unmeteredOnly && metered);
+        assertEquals(expected, TorrentEngine.shouldPauseForNetwork(
+                roamingRestriction, unmeteredOnly, () -> roaming, () -> metered));
     }
 }

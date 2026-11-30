@@ -33,6 +33,7 @@ import java.io.IOException;
 
 @RunWith(AndroidJUnit4.class)
 public class TorrentSessionMagnetTest {
+    // This checks path construction only, not metadata retrieval or native crash resolution.
     @Test
     public void magnetSavePathsAreDistinctAndDoNotCreateFiles() throws IOException {
         File first = TorrentSessionImpl.newMagnetSavePath();
