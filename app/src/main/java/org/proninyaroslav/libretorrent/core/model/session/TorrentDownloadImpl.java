@@ -1,4 +1,5 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
  *
  * This file is part of LibreTorrent.
@@ -1275,28 +1276,30 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (!sessionManager.isRunning())
             return TorrentStateCode.STOPPED;
 
-        if (isPaused())
-            return TorrentStateCode.PAUSED;
-
         if (!th.isValid())
             return TorrentStateCode.ERROR;
 
         TorrentStatus status = th.status();
-        boolean isPaused = isPaused(status);
-
-        if (isPaused && status.isFinished())
-            return TorrentStateCode.FINISHED;
-
-        if (isPaused && !status.isFinished())
-            return TorrentStateCode.PAUSED;
-
-        if (!isPaused && status.isFinished())
-            return TorrentStateCode.SEEDING;
-
-        return stateToStateCode(status.state());
+        return stateCodeForStatus(status.state(),
+                isPaused(status) || sessionManager.isPaused(), status.isFinished());
     }
 
-    private TorrentStateCode stateToStateCode(TorrentStatus.State state) {
+    static TorrentStateCode stateCodeForStatus(TorrentStatus.State state, boolean paused,
+                                               boolean finished) {
+        if (state == TorrentStatus.State.CHECKING_RESUME_DATA ||
+                state == TorrentStatus.State.CHECKING_FILES)
+            return TorrentStateCode.CHECKING;
+
+        if (paused)
+            return TorrentStateCode.PAUSED;
+
+        if (finished)
+            return TorrentStateCode.SEEDING;
+
+        return stateToStateCode(state);
+    }
+
+    private static TorrentStateCode stateToStateCode(TorrentStatus.State state) {
         return switch (state) {
             case CHECKING_RESUME_DATA, CHECKING_FILES -> TorrentStateCode.CHECKING;
             case DOWNLOADING_METADATA -> TorrentStateCode.DOWNLOADING_METADATA;

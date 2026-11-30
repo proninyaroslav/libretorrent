@@ -1,4 +1,5 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
  *
  * This file is part of LibreTorrent.
@@ -331,7 +332,9 @@ public class TorrentDetailsFragment extends Fragment {
         }
         downloadingMetadata = torrent.downloadingMetadata;
 
-        if (ti.stateCode == TorrentStateCode.PAUSED || alreadyPaused) {
+        if (ti.stateCode == TorrentStateCode.PAUSED || alreadyPaused ||
+                ti.stateCode == TorrentStateCode.CHECKING ||
+                (oldTi != null && oldTi.stateCode == TorrentStateCode.CHECKING)) {
             /* Redraw pause/resume menu */
             invalidateMenu();
         }
@@ -361,6 +364,7 @@ public class TorrentDetailsFragment extends Fragment {
         MenuItem pauseResume = menu.findItem(R.id.pause_resume_torrent_menu);
         Torrent torrent = viewModel.info.getTorrent();
         TorrentInfo ti = viewModel.info.getTorrentInfo();
+        pauseResume.setEnabled(ti == null || ti.stateCode != TorrentStateCode.CHECKING);
         if (torrent == null || ti == null || ti.stateCode != TorrentStateCode.PAUSED) {
             pauseResume.setTitle(R.string.pause_torrent);
             pauseResume.setIcon(R.drawable.ic_pause_24px);

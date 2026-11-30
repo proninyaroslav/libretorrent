@@ -5,7 +5,11 @@
 
     <data>
 
+        <import type="android.view.View" />
+
         <import type="org.proninyaroslav.libretorrent.core.utils.BindingAdapterUtils" />
+
+        <import type="org.proninyaroslav.libretorrent.core.model.data.TorrentStateCode" />
 
         <import type="org.proninyaroslav.libretorrent.core.utils.DateUtils" />
 
@@ -232,7 +236,20 @@
                             app:drawableStartCompat="@drawable/ic_download_24px" />
 
                         <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/torrent_status_checking"
+                            android:visibility="@{viewModel.info.torrentInfo.stateCode == TorrentStateCode.CHECKING ? View.VISIBLE : View.GONE}" />
+
+                        <com.google.android.material.progressindicator.LinearProgressIndicator
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:indeterminate="true"
+                            android:visibility="@{viewModel.info.torrentInfo.stateCode == TorrentStateCode.CHECKING ? View.VISIBLE : View.GONE}" />
+
+                        <TextView
                             android:id="@+id/downloading"
+                            android:visibility="@{viewModel.info.torrentInfo.stateCode == TorrentStateCode.CHECKING ? View.GONE : View.VISIBLE}"
                             style="?attr/textAppearanceBodyLarge"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -268,7 +285,7 @@
                             style="?attr/textAppearanceBodyLarge"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@{BindingAdapterUtils.formatETA(context, viewModel.info.torrentInfo.ETA)}"
+                            android:text="@{viewModel.info.torrentInfo.stateCode == TorrentStateCode.CHECKING ? @string/not_available : BindingAdapterUtils.formatETA(context, viewModel.info.torrentInfo.ETA)}"
                             tools:text="1 m" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
