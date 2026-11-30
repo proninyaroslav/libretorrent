@@ -60,7 +60,7 @@
     <string name="error_open_torrent_file">Impossible d\'ouvrir le fichier .torrent</string>
     <string name="open_file">Ouvrir un fichier</string>
     <string name="settings">Paramètres</string>
-    <string name="ip_filter_add_error">Impossible d\'ajouter le filtre IP (%1$d a échoué). Le fichier est peut-être endommagé ou à un format incorrect ?</string>
+    <string name="ip_filter_add_error">Impossible d\'ajouter le filtre IP (%1$d a échoué). Le fichier est peut-être endommagé ou a un format incorrect.</string>
     <string name="ip_filter_add_success">Le filtre IP a été ajouté</string>
     <string name="proxy_settings_applied">Utilisation des nouveaux paramètres du serveur proxy.</string>
     <string name="proxy_settings_apply_after_reboot">Redémarrez l\'application pour utiliser les nouveaux paramètres du proxy.</string>
@@ -153,12 +153,12 @@
     <string name="perm_denied_warning">L\'autorisation de stockage est nécessaire pour télécharger des torrents et accéder aux fichiers .torrent. Voulez-vous vraiment refuser cette autorisation ?</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Ajouter un torrent</string>
-    <string name="error_decode_torrent">Impossible de décoder le fichier .torrent. Peut-être est-il abîmé ou dans un mauvais format ?</string>
+    <string name="error_decode_torrent">Impossible de décoder le fichier .torrent. Il est peut-être endommagé ou dans un mauvais format.</string>
     <string name="error_io_torrent">Erreur lors de la lecture du fichier .torrent</string>
     <string name="error_fetch_link">Impossible d\'extraire les données du lien</string>
     <string name="error_invalid_link_or_path">Le lien ou chemin vers le torrent n\'est pas valide</string>
     <string name="error_add_torrent">Impossible d\'ajouter le torrent</string>
-    <string name="error_file_not_found_add_torrent">Impossible d\'ajouter le torrent. Le fichier .torrent a peut-être été déplacé ou supprimé ?</string>
+    <string name="error_file_not_found_add_torrent">Impossible d\'ajouter le torrent. Le fichier .torrent a peut-être été déplacé ou supprimé.</string>
     <string name="error_io_add_torrent">Impossible d\'ajouter le torrent. Erreur I/O.</string>
     <string name="torrent_exist">Puisque le torrent existe déjà, ils ont été fusionnés.</string>
     <string name="error_field_required">Ce champ est requis</string>
@@ -612,4 +612,13 @@
     <string name="enable_journal">Activer la journalisation</string>
     <string name="scroll_up">Défiler en haut</string>
     <string name="scroll_down">Défiler en bas</string>
+    <string name="pref_locale_summary">Changer la langue de l\'appli</string>
+    <string name="pref_locale_system_default">Défaut système</string>
+    <string name="pref_proxy_require_all_connections_title">Nécessiter un proxy pour toutes les connexions</string>
+    <string name="pref_proxy_require_all_connections_summary">Désactive le DHT, la Découverte de Service Local, l\'UPnP et le NAT-PMP lorsque le proxy est actif. Ces fonctionnalités ne peuvent pas être acheminées à travers un proxy car sinon elles exposeraient votre adresse IP réelle et vos requêtes DNS même avec un proxy configuré.</string>
+    <string name="select">Sélectionner</string>
+    <string name="create">Créer</string>
+    <string name="current_storage">Stockage actuel</string>
+    <string name="feed_articles">Articles</string>
+    <string name="pref_header_i2p">I2P</string>
 </resources>
