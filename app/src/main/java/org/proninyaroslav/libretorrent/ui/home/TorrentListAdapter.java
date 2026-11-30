@@ -218,7 +218,7 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             }
 
             if (item.stateCode == TorrentStateCode.DOWNLOADING_METADATA ||
-                    item.stateCode == TorrentStateCode.CHECKING) {
+                    (item.stateCode == TorrentStateCode.CHECKING && item.progress < 0)) {
                 binding.progress.setIndeterminate(true);
             } else {
                 binding.progress.setIndeterminate(false);

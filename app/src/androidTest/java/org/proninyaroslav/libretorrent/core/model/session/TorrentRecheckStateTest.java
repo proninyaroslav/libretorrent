@@ -14,7 +14,7 @@ import static org.junit.Assert.assertEquals;
 public class TorrentRecheckStateTest {
     @Test
     public void checkingTakesPrecedenceOverPauseAndCompletion() {
-        assertEquals(TorrentStateCode.CHECKING, TorrentDownloadImpl.stateCodeForStatus(
+        assertEquals(TorrentStateCode.PAUSED, TorrentDownloadImpl.stateCodeForStatus(
                 TorrentStatus.State.CHECKING_FILES, true, true));
         assertEquals(TorrentStateCode.CHECKING, TorrentDownloadImpl.stateCodeForStatus(
                 TorrentStatus.State.CHECKING_RESUME_DATA, true, false));

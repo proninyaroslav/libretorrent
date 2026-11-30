@@ -160,6 +160,48 @@ public class TorrentForceRecheckTest {
                     assertTrue(session.isPaused());
                     assertEquals(TorrentStateCode.PAUSED, task.getStateCode());
                     assertEquals(1, checked.getCount());
+                    if (manuallyPaused) {
+                        await("stop-when-ready armed",
+                                () -> hasFlag(handle, TorrentFlags.STOP_WHEN_READY));
+                        var savedEvent = new CountDownLatch(1);
+                        session.addListener(new AlertListener() {
+                            @Override
+                            public int[] types() {
+                                return new int[]{AlertType.SAVE_RESUME_DATA.swig()};
+                            }
+
+                            @Override
+                            public void alert(Alert<?> alert) {
+                                savedEvent.countDown();
+                            }
+                        });
+                        task.saveResumeData(true);
+                        assertTrue("resume data alert", savedEvent.await(8, TimeUnit.SECONDS));
+                        await("resume data stored", () -> repo.getFastResumeById(id) != null);
+                        var buffer = org.libtorrent4j.Vectors.bytes2byte_vector(repo.getFastResumeById(id).data);
+                        var node = new org.libtorrent4j.swig.bdecode_node();
+                        var decodeError = new error_code();
+                        assertEquals(0, org.libtorrent4j.swig.bdecode_node.bdecode(buffer, node, decodeError));
+                        var restored = org.libtorrent4j.swig.libtorrent.read_resume_data(node, decodeError);
+                        assertFalse(decodeError.message(), decodeError.failed());
+                        assertTrue(restored.getFlags().and_(TorrentFlags.PAUSED).non_zero());
+                        assertFalse(restored.getFlags().and_(TorrentFlags.STOP_WHEN_READY).non_zero());
+
+                        var restarted = new SessionManager();
+                        try {
+                            restarted.start(new SessionParams(settings));
+                            var restartError = new error_code();
+                            var restoredHandle = new TorrentHandle(restarted.swig().add_torrent(restored, restartError));
+                            assertFalse(restartError.message(), restartError.failed());
+                            await("paused after restart", () -> hasFlag(restoredHandle, TorrentFlags.PAUSED));
+                            assertTrue(repo.getTorrentById(id).manuallyPaused);
+                        } finally {
+                            restarted.stop();
+                        }
+                    }
+                    task.pause();
+                    await("automatic pause", () -> hasFlag(handle, TorrentFlags.PAUSED));
+                    task.resume();
                     session.resume();
                 }
                 assertTrue("Force recheck did not finish with native " + LibTorrent.version()

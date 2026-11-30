@@ -595,8 +595,14 @@ class TorrentDownloadImpl implements TorrentDownload {
             return;
 
         Torrent torrent = repo.getTorrentById(id);
-        if (torrent == null || torrent.manuallyPaused)
+        if (torrent == null)
             return;
+
+        if (torrent.manuallyPaused) {
+            if (th.status(true).state() == TorrentStatus.State.CHECKING_FILES)
+                forceRecheck();
+            return;
+        }
 
         doResume();
     }
@@ -687,6 +693,9 @@ class TorrentDownloadImpl implements TorrentDownload {
         TorrentStatus ts = th.status();
         if (ts == null)
             return 0;
+
+        if (ts.state() == TorrentStatus.State.CHECKING_RESUME_DATA)
+            return -1;
 
         float fp = ts.progress();
         if (Float.compare(fp, 1f) == 0)
@@ -1324,14 +1333,14 @@ class TorrentDownloadImpl implements TorrentDownload {
 
         TorrentStatus status = th.status();
         boolean paused = isPaused(status) || sessionManager.isPaused();
-        if (paused && status.state() == TorrentStatus.State.CHECKING_FILES)
-            return TorrentStateCode.PAUSED;
-
         return stateCodeForStatus(status.state(), paused, status.isFinished());
     }
 
     static TorrentStateCode stateCodeForStatus(TorrentStatus.State state, boolean paused,
                                                boolean finished) {
+        if (state == TorrentStatus.State.CHECKING_FILES && paused)
+            return TorrentStateCode.PAUSED;
+
         if (state == TorrentStatus.State.CHECKING_RESUME_DATA ||
                 state == TorrentStatus.State.CHECKING_FILES)
             return TorrentStateCode.CHECKING;

@@ -244,7 +244,8 @@
                         <com.google.android.material.progressindicator.LinearProgressIndicator
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:indeterminate="true"
+                            android:indeterminate="@{viewModel.info.torrentInfo.progress &lt; 0}"
+                            android:progress="@{viewModel.info.torrentInfo.progress}"
                             android:visibility="@{viewModel.info.torrentInfo.stateCode == TorrentStateCode.CHECKING ? View.VISIBLE : View.GONE}" />
 
                         <TextView
