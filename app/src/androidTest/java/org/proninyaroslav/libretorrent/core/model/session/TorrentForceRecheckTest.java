@@ -151,6 +151,10 @@ public class TorrentForceRecheckTest {
                     await("native check blocked by manual pause",
                             () -> handle.status(true).state() == TorrentStatus.State.CHECKING_FILES);
                     assertEquals(TorrentStateCode.PAUSED, task.getStateCode());
+                    task.resume();
+                    SystemClock.sleep(300);
+                    assertTrue("automatic resume must preserve manual pause", hasFlag(handle, TorrentFlags.PAUSED));
+                    assertEquals(TorrentStatus.State.CHECKING_FILES, handle.status(true).state());
                 }
                 task.forceRecheck();
                 if (globallyPaused) {
@@ -163,6 +167,10 @@ public class TorrentForceRecheckTest {
                     if (manuallyPaused) {
                         await("stop-when-ready armed",
                                 () -> hasFlag(handle, TorrentFlags.STOP_WHEN_READY));
+                        // Replace any earlier snapshot with a sentinel. Only a new save
+                        // can replace it before the assertions below.
+                        byte[] sentinel = new byte[]{1, 2, 3};
+                        repo.addFastResume(new org.proninyaroslav.libretorrent.core.model.data.entity.FastResume(id, sentinel));
                         var savedEvent = new CountDownLatch(1);
                         session.addListener(new AlertListener() {
                             @Override
@@ -177,7 +185,10 @@ public class TorrentForceRecheckTest {
                         });
                         task.saveResumeData(true);
                         assertTrue("resume data alert", savedEvent.await(8, TimeUnit.SECONDS));
-                        await("resume data stored", () -> repo.getFastResumeById(id) != null);
+                        await("new resume data stored", () -> {
+                            var saved = repo.getFastResumeById(id);
+                            return saved != null && !java.util.Arrays.equals(sentinel, saved.data);
+                        });
                         var buffer = org.libtorrent4j.Vectors.bytes2byte_vector(repo.getFastResumeById(id).data);
                         var node = new org.libtorrent4j.swig.bdecode_node();
                         var decodeError = new error_code();

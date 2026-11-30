@@ -56,7 +56,6 @@ import org.libtorrent4j.alerts.StateChangedAlert;
 import org.libtorrent4j.alerts.TorrentAlert;
 import org.libtorrent4j.alerts.TorrentErrorAlert;
 import org.libtorrent4j.swig.announce_entry;
-import org.libtorrent4j.swig.add_torrent_params;
 import org.libtorrent4j.swig.byte_vector;
 import org.libtorrent4j.swig.libtorrent;
 import org.libtorrent4j.swig.libtorrent_errors;
@@ -140,6 +139,7 @@ class TorrentDownloadImpl implements TorrentDownload {
     private final TorrentCriticalWork criticalWork = new TorrentCriticalWork();
     private boolean autoManaged;
     private boolean recheckWhilePaused;
+    private boolean autoPausedRecheck;
     private boolean stopRequested = false;
     private boolean stopped = false;
     private Completable stopEvent;
@@ -506,12 +506,18 @@ class TorrentDownloadImpl implements TorrentDownload {
         try {
             var params = alert.params().swig();
             var flags = params.getFlags();
+            byte_vector data;
             if (flags.and_(TorrentFlags.STOP_WHEN_READY).non_zero()) {
-                // A restart must restore the pause, even if hashing was in progress.
-                params = new add_torrent_params(params);
+                // Restore the alert's parameters after serializing the paused snapshot.
                 params.setFlags(flags.and_(TorrentFlags.STOP_WHEN_READY.inv()).or_(TorrentFlags.PAUSED));
+                try {
+                    data = libtorrent.write_resume_data(params).bencode();
+                } finally {
+                    params.setFlags(flags);
+                }
+            } else {
+                data = libtorrent.write_resume_data(params).bencode();
             }
-            byte_vector data = libtorrent.write_resume_data(params).bencode();
             repo.addFastResume(new FastResume(id, Vectors.byte_vector2bytes(data)));
 
         } catch (Throwable e) {
@@ -582,15 +588,17 @@ class TorrentDownloadImpl implements TorrentDownload {
     }
 
     @Override
-    public void pause() {
+    public synchronized void pause() {
         if (operationNotAllowed())
             return;
 
+        autoPausedRecheck = recheckWhilePaused
+                || th.status(true).flags().and_(TorrentFlags.STOP_WHEN_READY).non_zero();
         doPause();
     }
 
     @Override
-    public void resume() {
+    public synchronized void resume() {
         if (operationNotAllowed())
             return;
 
@@ -599,11 +607,13 @@ class TorrentDownloadImpl implements TorrentDownload {
             return;
 
         if (torrent.manuallyPaused) {
-            if (th.status(true).state() == TorrentStatus.State.CHECKING_FILES)
+            if (autoPausedRecheck)
                 forceRecheck();
+            autoPausedRecheck = false;
             return;
         }
 
+        autoPausedRecheck = false;
         doResume();
     }
 
@@ -616,6 +626,7 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (torrent == null)
             return;
 
+        autoPausedRecheck = false;
         torrent.manuallyPaused = true;
         repo.updateTorrent(torrent);
 
@@ -631,6 +642,7 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (torrent == null)
             return;
 
+        autoPausedRecheck = false;
         torrent.manuallyPaused = false;
         repo.updateTorrent(torrent);
 
@@ -698,6 +710,11 @@ class TorrentDownloadImpl implements TorrentDownload {
             return -1;
 
         float fp = ts.progress();
+        if (ts.state() == TorrentStatus.State.CHECKING_FILES
+                && (isPaused(ts) || sessionManager.isPaused())) {
+            long wanted = ts.totalWanted();
+            fp = wanted > 0 ? (float) ts.totalWantedDone() / wanted : 0f;
+        }
         if (Float.compare(fp, 1f) == 0)
             return 100;
 
