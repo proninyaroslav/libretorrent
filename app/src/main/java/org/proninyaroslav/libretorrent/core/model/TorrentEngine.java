@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2019-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -81,6 +82,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 
 import io.reactivex.rxjava3.core.BackpressureStrategy;
 import io.reactivex.rxjava3.core.Completable;
@@ -1016,11 +1018,8 @@ public class TorrentEngine {
         boolean unmeteredOnly = pref.unmeteredConnectionsOnly();
         boolean roaming = pref.enableRoaming();
 
-        boolean stop = false;
-        if (roaming)
-            stop = Utils.isRoaming(appContext);
-        if (unmeteredOnly)
-            stop = Utils.isMetered(appContext);
+        boolean stop = shouldPauseForNetwork(roaming, unmeteredOnly,
+                () -> Utils.isRoaming(appContext), () -> Utils.isMetered(appContext));
         if (onlyCharging)
             stop |= !Utils.isBatteryCharging(appContext);
         if (customBatteryControl)
@@ -1029,6 +1028,12 @@ public class TorrentEngine {
             stop |= Utils.isBatteryLow(appContext);
 
         return stop;
+    }
+
+    static boolean shouldPauseForNetwork(boolean pauseOnRoaming, boolean unmeteredOnly,
+                                         BooleanSupplier isRoaming, BooleanSupplier isMetered) {
+        return (pauseOnRoaming && isRoaming.getAsBoolean())
+                || (unmeteredOnly && isMetered.getAsBoolean());
     }
 
     private void handleOnSessionStarted() {
