@@ -622,4 +622,23 @@
     <string name="feed_articles">Articles</string>
     <string name="pref_header_i2p">I2P</string>
     <string name="color_picker">Sélecteur de couleur</string>
+    <string name="pref_i2p_settings_title">Paramètres I2P</string>
+    <string name="pref_i2p_enabled">Activer I2P</string>
+    <string name="pref_i2p_enabled_summary">Se connecter au réseau I2P via un pont SAM</string>
+    <string name="pref_i2p_hostname">nom d\'hôte du pont SAM</string>
+    <string name="pref_i2p_hostname_summary">Adresse du pont SAM I2P (par défaut : 127.0.0.1)</string>
+    <string name="pref_i2p_port">Port du pont SAM</string>
+    <string name="pref_i2p_port_summary">Port du pont SAM I2P (par défaut : 7656)</string>
+    <string name="pref_i2p_allow_mixed">Autoriser les swarms mixtes</string>
+    <string name="pref_i2p_allow_mixed_summary">Autoriser les pairs normaux (non-I2P) dans les swarms de torrent I2P</string>
+    <string name="pref_i2p_advanced_title">Paramètres avancés du tunnel</string>
+    <string name="pref_i2p_inbound_quantity">Quantité de tunnels entrants</string>
+    <string name="pref_i2p_outbound_quantity">Quantité de tunnels sortants</string>
+    <string name="pref_i2p_inbound_length">Longueur de tunnel entrant</string>
+    <string name="pref_i2p_outbound_length">Longueur de tunnel sortant</string>
+    <string name="pref_i2p_inbound_length_variance">Variance de longueur de tunnel entrant</string>
+    <string name="pref_i2p_outbound_length_variance">Variance de longueur de tunnel sortant</string>
+    <string name="i2p_settings_applied">Paramètres I2P appliqués</string>
+    <string name="i2p_settings_apply_after_reboot">Les paramètres I2P seront appliqués après redémarrage</string>
+    <string name="peer_i2p">Pair I2P</string>
 </resources>
