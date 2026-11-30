@@ -56,6 +56,7 @@ import org.libtorrent4j.alerts.StateChangedAlert;
 import org.libtorrent4j.alerts.TorrentAlert;
 import org.libtorrent4j.alerts.TorrentErrorAlert;
 import org.libtorrent4j.swig.announce_entry;
+import org.libtorrent4j.swig.add_torrent_params;
 import org.libtorrent4j.swig.byte_vector;
 import org.libtorrent4j.swig.libtorrent;
 import org.libtorrent4j.swig.libtorrent_errors;
@@ -138,6 +139,7 @@ class TorrentDownloadImpl implements TorrentDownload {
     private final AtomicReference<String> name;
     private final TorrentCriticalWork criticalWork = new TorrentCriticalWork();
     private boolean autoManaged;
+    private boolean recheckWhilePaused;
     private boolean stopRequested = false;
     private boolean stopped = false;
     private Completable stopEvent;
@@ -216,6 +218,7 @@ class TorrentDownloadImpl implements TorrentDownload {
             switch (type) {
                 case STATE_CHANGED:
                     StateChangedAlert a = ((StateChangedAlert) alert);
+                    continuePausedRecheck();
                     notifyListeners((listener) ->
                             listener.onTorrentStateChanged(id,
                                     stateToStateCode(a.getPrevState()),
@@ -501,7 +504,14 @@ class TorrentDownloadImpl implements TorrentDownload {
 
     private void serializeResumeData(SaveResumeDataAlert alert) {
         try {
-            byte_vector data = libtorrent.write_resume_data(alert.params().swig()).bencode();
+            var params = alert.params().swig();
+            var flags = params.getFlags();
+            if (flags.and_(TorrentFlags.STOP_WHEN_READY).non_zero()) {
+                // A restart must restore the pause, even if hashing was in progress.
+                params = new add_torrent_params(params);
+                params.setFlags(flags.and_(TorrentFlags.STOP_WHEN_READY.inv()).or_(TorrentFlags.PAUSED));
+            }
+            byte_vector data = libtorrent.write_resume_data(params).bencode();
             repo.addFastResume(new FastResume(id, Vectors.byte_vector2bytes(data)));
 
         } catch (Throwable e) {
@@ -621,22 +631,26 @@ class TorrentDownloadImpl implements TorrentDownload {
         doResume();
     }
 
-    private void doPause() {
+    private synchronized void doPause() {
         if (operationNotAllowed())
             return;
 
         th.unsetFlags(TorrentFlags.AUTO_MANAGED);
+        recheckWhilePaused = false;
         th.pause();
+        th.unsetFlags(TorrentFlags.STOP_WHEN_READY);
         saveResumeData(true);
     }
 
-    private void doResume() {
+    private synchronized void doResume() {
         if (operationNotAllowed())
             return;
 
+        recheckWhilePaused = false;
+        th.unsetFlags(TorrentFlags.STOP_WHEN_READY);
         if (hasMissingFiles) {
             hasMissingFiles = false;
-            forceRecheck();
+            th.forceRecheck();
         }
 
         if (autoManaged)
@@ -1182,11 +1196,40 @@ class TorrentDownloadImpl implements TorrentDownload {
     }
 
     @Override
-    public void forceRecheck() {
-        if (operationNotAllowed())
+    public synchronized void forceRecheck() {
+        if (!hasMetadata())
             return;
 
-        th.forceRecheck();
+        TorrentStatus status = th.status(true);
+        recheckWhilePaused = isPaused(status)
+                && !status.flags().and_(TorrentFlags.AUTO_MANAGED).non_zero();
+        if (status.state() == TorrentStatus.State.CHECKING_RESUME_DATA)
+            return;
+
+        if (status.state() != TorrentStatus.State.CHECKING_FILES || status.errorCode().isError()) {
+            th.forceRecheck();
+        }
+        continuePausedRecheck();
+    }
+
+    private synchronized void continuePausedRecheck() {
+        if (!recheckWhilePaused || operationNotAllowed())
+            return;
+
+        TorrentStatus status = th.status(true);
+        if (status.state() == TorrentStatus.State.CHECKING_RESUME_DATA)
+            return;
+
+        recheckWhilePaused = false;
+        if (status.state() != TorrentStatus.State.CHECKING_FILES || !isPaused(status)
+                || status.errorCode().isError())
+            return;
+
+        // Arm the native pause only once hashing is pending. On a ready torrent
+        // libtorrent would consume STOP_WHEN_READY immediately.
+        th.setFlags(TorrentFlags.STOP_WHEN_READY);
+        if (th.status(true).flags().and_(TorrentFlags.STOP_WHEN_READY).non_zero())
+            th.resume();
     }
 
     @Override
@@ -1280,8 +1323,11 @@ class TorrentDownloadImpl implements TorrentDownload {
             return TorrentStateCode.ERROR;
 
         TorrentStatus status = th.status();
-        return stateCodeForStatus(status.state(),
-                isPaused(status) || sessionManager.isPaused(), status.isFinished());
+        boolean paused = isPaused(status) || sessionManager.isPaused();
+        if (paused && status.state() == TorrentStatus.State.CHECKING_FILES)
+            return TorrentStateCode.PAUSED;
+
+        return stateCodeForStatus(status.state(), paused, status.isFinished());
     }
 
     static TorrentStateCode stateCodeForStatus(TorrentStatus.State state, boolean paused,
