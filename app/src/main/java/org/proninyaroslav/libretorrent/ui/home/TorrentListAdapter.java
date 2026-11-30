@@ -47,6 +47,7 @@ import com.google.android.material.color.MaterialColors;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentStateCode;
+import org.proninyaroslav.libretorrent.core.utils.BindingAdapterUtils;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.databinding.ItemTorrentListBinding;
 import org.proninyaroslav.libretorrent.ui.Selectable;
@@ -247,7 +248,7 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             };
             binding.status.setText(statusString);
 
-            String totalBytes = Formatter.formatFileSize(context, item.totalBytes);
+            String totalBytes = BindingAdapterUtils.formatTorrentFileSize(context, item.totalBytes);
             String receivedBytes;
             String ETA;
             if (item.stateCode == TorrentStateCode.CHECKING) {
@@ -263,7 +264,7 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             if (item.progress == 100) {
                 receivedBytes = totalBytes;
             } else {
-                receivedBytes = Formatter.formatFileSize(context, item.receivedBytes);
+                receivedBytes = BindingAdapterUtils.formatTorrentFileSize(context, item.receivedBytes);
             }
 
             binding.downloadCounter.setVisibility(item.stateCode == TorrentStateCode.CHECKING

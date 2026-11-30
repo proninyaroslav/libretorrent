@@ -277,8 +277,7 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:layout_marginBottom="8dp"
-                            app:torrentFilesCount="@{viewModel.info.torrentInfo.filePriorities.length}"
-                            app:torrentFilesSize="@{viewModel.info.torrentInfo.totalBytes}"
+                            app:torrentMetaInfoSize="@{viewModel.info.metaInfo}"
                             tools:text="1 MB • 1 file" />
 
                         <TextView
