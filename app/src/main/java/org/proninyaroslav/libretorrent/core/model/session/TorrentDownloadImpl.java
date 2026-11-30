@@ -592,7 +592,7 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (operationNotAllowed())
             return;
 
-        autoPausedRecheck = recheckWhilePaused
+        autoPausedRecheck = autoPausedRecheck || recheckWhilePaused
                 || th.status(true).flags().and_(TorrentFlags.STOP_WHEN_READY).non_zero();
         doPause();
     }
@@ -618,7 +618,7 @@ class TorrentDownloadImpl implements TorrentDownload {
     }
 
     @Override
-    public void pauseManually() {
+    public synchronized void pauseManually() {
         if (operationNotAllowed())
             return;
 
@@ -634,7 +634,7 @@ class TorrentDownloadImpl implements TorrentDownload {
     }
 
     @Override
-    public void resumeManually() {
+    public synchronized void resumeManually() {
         if (operationNotAllowed())
             return;
 

@@ -80,8 +80,18 @@ public class TorrentForceRecheckTest {
         verifyRecheck(manuallyPaused, partial, globallyPaused, false);
     }
 
+    @Test
+    public void repeatedAutomaticPauseDoesNotLoseManualRecheck() throws Exception {
+        verifyRecheck(true, true, false, false, true);
+    }
+
     private void verifyRecheck(boolean manuallyPaused, boolean partial, boolean globallyPaused,
-                               boolean alreadyChecking)
+                               boolean alreadyChecking) throws Exception {
+        verifyRecheck(manuallyPaused, partial, globallyPaused, alreadyChecking, false);
+    }
+
+    private void verifyRecheck(boolean manuallyPaused, boolean partial, boolean globallyPaused,
+                               boolean alreadyChecking, boolean repeatPause)
             throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         File directory = new File(context.getCacheDir(), "recheck-" + System.nanoTime());
@@ -92,11 +102,12 @@ public class TorrentForceRecheckTest {
         try {
             try {
                 byte[] piece = new byte[PIECE_SIZE];
+                int pieceCount = repeatPause ? 16384 : 2;
                 try (var output = new FileOutputStream(payload)) {
-                    output.write(piece);
-                    output.write(piece);
+                    for (int i = 0; i < pieceCount; i++)
+                        output.write(piece);
                 }
-                TorrentInfo info = createMetainfo(piece);
+                TorrentInfo info = createMetainfo(piece, pieceCount);
                 var settings = new SettingsPack().listenInterfaces("");
                 for (var setting : new settings_pack.bool_types[]{
                         settings_pack.bool_types.enable_dht, settings_pack.bool_types.enable_lsd,
@@ -157,6 +168,14 @@ public class TorrentForceRecheckTest {
                     assertEquals(TorrentStatus.State.CHECKING_FILES, handle.status(true).state());
                 }
                 task.forceRecheck();
+                if (repeatPause) {
+                    await("recheck resumed with stop-when-ready",
+                            () -> hasFlag(handle, TorrentFlags.STOP_WHEN_READY));
+                    task.pause();
+                    await("first automatic pause", () -> hasFlag(handle, TorrentFlags.PAUSED));
+                    task.pause();
+                    task.resume();
+                }
                 if (globallyPaused) {
                     await("waiting for global resume",
                             () -> handle.status(true).state() == TorrentStatus.State.CHECKING_FILES);
@@ -218,7 +237,7 @@ public class TorrentForceRecheckTest {
                 assertTrue("Force recheck did not finish with native " + LibTorrent.version()
                                 + " (" + LibTorrent.revision() + ")",
                         checked.await(8, TimeUnit.SECONDS));
-                assertEquals(partial ? 1 : 2, handle.status(true).numPieces());
+                assertEquals(partial ? pieceCount - 1 : pieceCount, handle.status(true).numPieces());
                 assertEquals(manuallyPaused, hasFlag(handle, TorrentFlags.PAUSED));
                 assertFalse(hasFlag(handle, TorrentFlags.STOP_WHEN_READY));
                 assertEquals(manuallyPaused, repo.getTorrentById(id).manuallyPaused);
@@ -236,13 +255,13 @@ public class TorrentForceRecheckTest {
         }
     }
 
-    private static TorrentInfo createMetainfo(byte[] piece) throws Exception {
+    private static TorrentInfo createMetainfo(byte[] piece, int pieceCount) throws Exception {
         byte[] hash = MessageDigest.getInstance("SHA-1").digest(piece);
         var data = new ByteArrayOutputStream();
-        data.write(("d4:infod6:lengthi" + PIECE_SIZE * 2 + "e4:name7:payload12:piece lengthi"
-                + PIECE_SIZE + "e6:pieces40:").getBytes(StandardCharsets.US_ASCII));
-        data.write(hash);
-        data.write(hash);
+        data.write(("d4:infod6:lengthi" + (long) PIECE_SIZE * pieceCount + "e4:name7:payload12:piece lengthi"
+                + PIECE_SIZE + "e6:pieces" + (20 * pieceCount) + ":").getBytes(StandardCharsets.US_ASCII));
+        for (int i = 0; i < pieceCount; i++)
+            data.write(hash);
         data.write("ee".getBytes(StandardCharsets.US_ASCII));
         return TorrentInfo.bdecode(data.toByteArray());
     }
