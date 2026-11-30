@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2019-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -227,6 +228,7 @@ public class SettingsRepositoryImpl implements SettingsRepository {
     @Override
     public SessionSettings readSessionSettings() {
         SessionSettings settings = new SessionSettings();
+        settings.downloadRateLimit = maxDownloadSpeedLimit();
         settings.uploadRateLimit = maxUploadSpeedLimit();
         settings.connectionsLimit = maxConnections();
         settings.connectionsLimitPerTorrent = maxConnectionsPerTorrent();
