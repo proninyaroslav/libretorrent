@@ -24,6 +24,8 @@ Match nearby Java and XML formatting. Use four spaces for Java indentation, `Upp
 
 Put JUnit 4 tests in `app/src/test/java/` and AndroidX instrumentation tests in `app/src/androidTest/java/`. Mirror the relevant package and name test classes `*Test`. Add tests for code changes and keep existing tests passing. Debug builds enable coverage for both suites. Update the Room schema snapshots and migration tests when changing the database schema.
 
+Get the user's explicit consent before starting a transfer from a `.torrent` file or magnet link, including through tests, because the connection is metered and torrent traffic can disrupt other network traffic.
+
 ## Commits and Merge Requests
 
 Use short, action-led commit subjects such as `Fix shutdown getting stuck`. Open GitLab merge requests from a feature branch on your fork. Explain what changed and why, link the relevant issue, summarize the checks you ran, and include before-and-after screenshots for visible changes where helpful. Follow the [merge request checklist](.gitlab/merge_request_templates/Default.md).
