@@ -98,6 +98,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -462,7 +463,7 @@ public class TorrentSessionImpl extends SessionManager
                     if (TextUtils.isEmpty(p.getName()))
                         p.setName(strHash);
 
-                    p.setSave_path(File.createTempFile("libretorrent-magnets", strHash).getAbsolutePath());
+                    p.setSave_path(newMagnetSavePath().getAbsolutePath());
 
                     torrent_flags_t flags = p.getFlags();
                     flags = flags.and_(TorrentFlags.AUTO_MANAGED.inv());
@@ -491,6 +492,11 @@ public class TorrentSessionImpl extends SessionManager
         }
 
         return new org.libtorrent4j.AddTorrentParams(p);
+    }
+
+    static File newMagnetSavePath() {
+        // save_path names a directory. Metadata-only fetches do not need to create it.
+        return new File(FileUtils.getTempDirectory(), "libretorrent-magnet-" + UUID.randomUUID());
     }
 
     private org.libtorrent4j.AddTorrentParams parseMagnetUri(String uri) {
