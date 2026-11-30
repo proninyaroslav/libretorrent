@@ -638,4 +638,6 @@
     <string name="pref_i2p_outbound_quantity">A kimenő alagút mennyisége</string>
     <string name="pref_i2p_inbound_length">A bejövő alagút hossza</string>
     <string name="pref_i2p_outbound_length">A kimenő alagút hossza</string>
+    <string name="pref_i2p_inbound_length_variance">A bejövő hosszúsági eltérés</string>
+    <string name="pref_i2p_outbound_length_variance">A kimenő hosszúsági eltérés</string>
 </resources>
