@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -563,7 +564,7 @@ public class TorrentSessionImpl extends SessionManager
         }
     }
 
-    private List<AnnounceEntry> extractTrackers(bdecode_node n, boolean fromMagnet) {
+    List<AnnounceEntry> extractTrackers(bdecode_node n, boolean fromMagnet) {
         var announceNode = n.dict_find_list_ex("announce-list");
         if (!announceNode.type().equals(bdecode_node.type_t.list_t)) {
             var urls = new ArrayList<AnnounceEntry>(1);
@@ -590,7 +591,7 @@ public class TorrentSessionImpl extends SessionManager
                     if (e.url().isEmpty()) {
                         continue;
                     }
-                    e.tier((short) j);
+                    e.tier((short) i);
                     e.failLimit((short) 0);
                     if (fromMagnet) {
                         e.swig().setSource((short) announce_entry.tracker_source.source_magnet_link.swigValue());
@@ -1627,16 +1628,21 @@ public class TorrentSessionImpl extends SessionManager
         swig().async_add_torrent(p);
     }
 
-    private void addDefaultTrackers(add_torrent_params p) {
+    void addDefaultTrackers(add_torrent_params p) {
         String[] defaultTrackers = getSettings().defaultTrackersList;
-        if (defaultTrackers != null && defaultTrackers.length > 0) {
-            string_vector v = p.getTrackers();
-            if (v == null) {
-                v = new string_vector();
-            }
-            v.addAll(Arrays.asList(defaultTrackers));
-            p.setTrackers(v);
+        if (defaultTrackers == null || defaultTrackers.length == 0)
+            return;
+
+        var metadata = p.ti_ptr();
+        if (metadata != null && metadata.priv())
+            return;
+
+        string_vector trackers = p.getTrackers();
+        if (trackers == null) {
+            trackers = new string_vector();
         }
+        trackers.addAll(Arrays.asList(defaultTrackers));
+        p.setTrackers(trackers);
     }
 
     @Override
