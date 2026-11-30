@@ -621,4 +621,5 @@
     <string name="current_storage">Stockage actuel</string>
     <string name="feed_articles">Articles</string>
     <string name="pref_header_i2p">I2P</string>
+    <string name="color_picker">Sélecteur de couleur</string>
 </resources>
