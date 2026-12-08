@@ -61,7 +61,7 @@
     <string name="error_open_torrent_file">Kan het .torrent-bestand niet openen</string>
     <string name="open_file">Bestand openen</string>
     <string name="settings">Instellingen</string>
-    <string name="ip_filter_add_error">Kon IP-filter niet toevoegen (%1$d mislukt). Misschien is het bestand beschadigd of in het verkeerde formaat?</string>
+    <string name="ip_filter_add_error">Kon IP-filter niet toevoegen (%1$d mislukt). Misschien is het bestand beschadigd of in het verkeerde formaat.</string>
     <string name="ip_filter_add_success">IP-filter toegevoegd</string>
     <string name="proxy_settings_applied">De nieuwe proxyserver-instellingen worden gebruikt.</string>
     <string name="proxy_settings_apply_after_reboot">Start de app opnieuw om de nieuwe proxy-instellingen te gebruiken.</string>
@@ -151,12 +151,12 @@
     <string name="perm_denied_warning">Machtiging voor opslag is nodig om torrents te downloaden en toegang te krijgen tot .torrent-bestanden. Wilt u deze toestemming echt weigeren?</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Torrent toevoegen</string>
-    <string name="error_decode_torrent">Kon het .torrent-bestand niet decoderen. Misschien is het beschadigd of heeft het een verkeerd formaat?</string>
+    <string name="error_decode_torrent">Kon het .torrent-bestand niet decoderen. Misschien is het beschadigd of heeft het een verkeerd formaat.</string>
     <string name="error_io_torrent">Kon het .torrent-bestand niet lezen</string>
     <string name="error_fetch_link">Kon geen gegevens ophalen van de koppeling</string>
     <string name="error_invalid_link_or_path">Koppeling of torrent-pad ongeldig</string>
     <string name="error_add_torrent">De torrent kon niet toegevoegd worden</string>
-    <string name="error_file_not_found_add_torrent">De torrent kon niet toegevoegd worden. Misschien is het .torrent-bestand verplaatst of verwijderd?</string>
+    <string name="error_file_not_found_add_torrent">De torrent kon niet toegevoegd worden. Misschien is het .torrent-bestand verplaatst of verwijderd.</string>
     <string name="error_io_add_torrent">Kan torrent niet toevoegen door een I/O-fout.</string>
     <string name="torrent_exist">Omdat de torrent al bestaat, werden ze samengevoegd.</string>
     <string name="error_field_required">Vereist veld</string>
@@ -620,4 +620,24 @@
     <string name="pref_locale_system_default">Systeemstandaard</string>
     <string name="pref_proxy_require_all_connections_title">Proxy vereisen voor alle verbindingen</string>
     <string name="pref_proxy_require_all_connections_summary">Schakelt DHT, Local Service Discovery, UPnP en NAT-PMP uit zolang de proxy actief is. Deze functies kunnen niet via een proxy worden gerouteerd en zouden anders uw echte IP-adres en DNS-verzoeken blootgeven, zelfs als er een proxy is geconfigureerd.</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">I2P-instellingen</string>
+    <string name="pref_i2p_enabled">I2P inschakelen</string>
+    <string name="pref_i2p_enabled_summary">Verbinden met het I2P-netwerk via een SAM-bridge</string>
+    <string name="pref_i2p_hostname">SAM-bridge hostnaam</string>
+    <string name="pref_i2p_hostname_summary">I2P SAM-bridge adres (standaard: 127.0.0.1)</string>
+    <string name="pref_i2p_port">SAM-bridge poort</string>
+    <string name="pref_i2p_port_summary">I2P SAM-bridge poort (standaard: 7656)</string>
+    <string name="pref_i2p_allow_mixed">Gemengde swarms toestaan</string>
+    <string name="pref_i2p_allow_mixed_summary">Reguliere (niet-I2P) peers toestaan in I2P-torrent-swarms</string>
+    <string name="pref_i2p_advanced_title">Geavanceerde tunnel-instellingen</string>
+    <string name="pref_i2p_inbound_quantity">Aantal inkomende tunnels</string>
+    <string name="pref_i2p_outbound_quantity">Aantal uitgaande tunnels</string>
+    <string name="pref_i2p_inbound_length">Lengte van de inkomende tunnel</string>
+    <string name="pref_i2p_outbound_length">Lengte van de uitgaande tunnel</string>
+    <string name="pref_i2p_inbound_length_variance">Afwijking in de inkomende lengte</string>
+    <string name="pref_i2p_outbound_length_variance">Afwijking in de uitgaande lengte</string>
+    <string name="i2p_settings_applied">I2P-instellingen toegepast</string>
+    <string name="i2p_settings_apply_after_reboot">I2P-instellingen worden toegepast na het opnieuw opstarten</string>
+    <string name="peer_i2p">I2P-peer</string>
 </resources>
