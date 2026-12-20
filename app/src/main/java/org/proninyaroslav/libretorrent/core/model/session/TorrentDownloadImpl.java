@@ -114,6 +114,7 @@ class TorrentDownloadImpl implements TorrentDownload {
             AlertType.TORRENT_PAUSED.swig(),
             AlertType.TORRENT_RESUMED.swig(),
             AlertType.SAVE_RESUME_DATA.swig(),
+            AlertType.FILE_PRIO.swig(),
             AlertType.STORAGE_MOVED.swig(),
             AlertType.STORAGE_MOVED_FAILED.swig(),
             AlertType.METADATA_RECEIVED.swig(),
@@ -242,6 +243,11 @@ class TorrentDownloadImpl implements TorrentDownload {
                     break;
                 case SAVE_RESUME_DATA:
                     serializeResumeData((SaveResumeDataAlert) alert);
+                    break;
+                case FILE_PRIO:
+                    if (!((org.libtorrent4j.alerts.FilePrioAlert) alert).error().isError()) {
+                        saveResumeData(true);
+                    }
                     break;
                 case STORAGE_MOVED:
                     onStorageMoved(true);

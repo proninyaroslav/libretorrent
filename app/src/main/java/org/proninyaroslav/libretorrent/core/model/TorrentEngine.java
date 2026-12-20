@@ -729,7 +729,7 @@ public class TorrentEngine {
                     if (task != null)
                         task.prioritizeFiles(priorities);
 
-                }).subscribeOn(Schedulers.io())
+                }).subscribeOn(Schedulers.single())
                 .subscribe());
     }
 
