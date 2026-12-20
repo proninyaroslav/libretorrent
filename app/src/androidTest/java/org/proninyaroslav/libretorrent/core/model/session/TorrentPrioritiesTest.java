@@ -38,10 +38,6 @@ import org.libtorrent4j.TorrentFlags;
 import org.libtorrent4j.TorrentHandle;
 import org.libtorrent4j.TorrentStatus;
 import org.libtorrent4j.TcpEndpoint;
-import org.libtorrent4j.AlertListener;
-import org.libtorrent4j.alerts.Alert;
-import org.libtorrent4j.alerts.AlertType;
-import org.libtorrent4j.alerts.TorrentAlert;
 import org.libtorrent4j.swig.add_torrent_params;
 import org.libtorrent4j.swig.error_code;
 import org.libtorrent4j.swig.settings_pack;
@@ -58,6 +54,7 @@ import java.util.Arrays;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
@@ -181,7 +178,24 @@ public class TorrentPrioritiesTest {
             assertFalse(error.message(), error.failed());
             await("initial check", () -> handle.status(true).isSeeding());
             String id = handle.infoHash().toHex();
-            var repo = new TorrentRepositoryImpl(context, db);
+            var writes = new AtomicInteger();
+            var block = new AtomicBoolean();
+            var writing = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var repo = new TorrentRepositoryImpl(context, db) {
+                @Override
+                public void addFastResume(FastResume resume) {
+                    if (block.get() && writes.incrementAndGet() == 1) {
+                        writing.countDown();
+                        try {
+                            assertTrue(release.await(5, TimeUnit.SECONDS));
+                        } catch (InterruptedException e) {
+                            throw new AssertionError(e);
+                        }
+                    }
+                    super.addFastResume(resume);
+                }
+            };
             repo.addTorrent(new Torrent(id, Uri.fromFile(root), "data", false, 0, false, false));
             var task = new TorrentDownloadImpl(session, repo, SystemFacadeHelper.getFileSystemFacade(context),
                     new ConcurrentLinkedQueue<>(), id, handle, false);
@@ -214,33 +228,18 @@ public class TorrentPrioritiesTest {
             });
             Priority[] finalWanted = {Priority.TOP_PRIORITY, Priority.IGNORE};
             SystemClock.sleep(300);
-            var saves = new CountDownLatch(20);
-            var pendingSaves = new AtomicInteger();
-            var maxPendingSaves = new AtomicInteger();
-            AlertListener saveListener = new AlertListener() {
-                @Override
-                public int[] types() {
-                    return new int[]{AlertType.SAVE_RESUME_DATA.swig()};
-                }
-
-                @Override
-                public void alert(Alert<?> alert) {
-                    if (((TorrentAlert<?>) alert).handle().swig().eq(handle.swig())) {
-                        pendingSaves.decrementAndGet();
-                        saves.countDown();
-                    }
-                }
-            };
-            session.addListener(saveListener);
-            for (int i = 0; i < 20; i++) {
-                int pending = pendingSaves.incrementAndGet();
-                maxPendingSaves.accumulateAndGet(pending, Math::max);
-                task.saveResumeData(true);
+            // Hold the first write while more requests and a priority change arrive.
+            block.set(true);
+            task.saveResumeData(true);
+            try {
+                assertTrue(writing.await(5, TimeUnit.SECONDS));
+                for (int i = 0; i < 20; i++)
+                    task.saveResumeData(true);
+                task.prioritizeFiles(finalWanted);
+                await("latest native priorities", () -> Arrays.equals(finalWanted, task.getFilePriorities()));
+            } finally {
+                release.countDown();
             }
-            assertTrue("save requests did not overlap", maxPendingSaves.get() > 1);
-            task.prioritizeFiles(finalWanted);
-            await("latest native priorities", () -> Arrays.equals(finalWanted, task.getFilePriorities()));
-            assertTrue("overlapping save alerts", saves.await(10, TimeUnit.SECONDS));
             await("latest priorities saved", () -> {
                 var resume = repo.getFastResumeById(id);
                 var node = new org.libtorrent4j.swig.bdecode_node();
@@ -254,7 +253,7 @@ public class TorrentPrioritiesTest {
                         new AddTorrentParams(restored).filePriorities()));
             });
             SystemClock.sleep(1000);
-            session.removeListener(saveListener);
+            assertTrue("expected coalesced writes: " + writes, writes.get() >= 2 && writes.get() <= 3);
             FastResume saved = repo.getFastResumeById(id);
             var node = new org.libtorrent4j.swig.bdecode_node();
             var decodeError = new error_code();

@@ -454,7 +454,11 @@ public class TorrentSessionImpl extends SessionManager
                 th = swig().find_torrent(hash);
                 if (th != null && th.is_valid()) {
                     // Fetch bencode asynchronously in AlertListener
-                    th.save_resume_data(torrent_handle.save_info_dict);
+                    var task = torrentTasks.get(strHash);
+                    if (task != null)
+                        task.saveResumeData(true);
+                    else
+                        th.save_resume_data(torrent_handle.save_info_dict);
                 } else {
                     add = true;
                 }
@@ -874,7 +878,6 @@ public class TorrentSessionImpl extends SessionManager
         if (stopRequested.getAndSet(true))
             return;
 
-        saveAllResumeData();
         stopTasks();
     }
 
@@ -903,14 +906,6 @@ public class TorrentSessionImpl extends SessionManager
     private void checkStop() {
         if (stopRequested.get() && torrentTasks.isEmpty() && addTorrentsList.isEmpty())
             super.stop();
-    }
-
-    private void saveAllResumeData() {
-        for (TorrentDownload task : torrentTasks.values()) {
-            if (task == null || task.hasMissingFiles())
-                continue;
-            task.saveResumeData(false);
-        }
     }
 
     @Override

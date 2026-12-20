@@ -1,4 +1,5 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2019, 2020 Yaroslav Pronin <proninyaroslav@mail.ru>
  *
  * This file is part of LibreTorrent.
@@ -19,80 +20,42 @@
 
 package org.proninyaroslav.libretorrent.core.model.session;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 
-class TorrentCriticalWork
-{
-    public enum Type
-    {
-        MOVING,
-        SAVE_RESUME
+class TorrentCriticalWork {
+    private final BehaviorSubject<Boolean> busy = BehaviorSubject.createDefault(false);
+    private boolean moving;
+    private boolean saving;
+    private boolean saveAgain;
+
+    synchronized void setMoving(boolean moving) {
+        this.moving = moving;
+        busy.onNext(moving || saving);
     }
 
-    public static class State
-    {
-        public boolean moving;
-        public boolean saveResume;
-        public long changeTime;
-
-        public State(boolean moving, boolean saveResume, long changeTime)
-        {
-            this.moving = moving;
-            this.saveResume = saveResume;
-            this.changeTime = changeTime;
+    synchronized boolean beginSave(boolean force) {
+        if (saving) {
+            saveAgain |= force;
+            return false;
         }
+        saving = true;
+        busy.onNext(true);
+        return true;
+    }
 
-        public boolean isDuringChange()
-        {
-            return moving || saveResume;
+    // Keep shutdown waiting across a queued priority change or final save.
+    synchronized boolean finishSave() {
+        if (saveAgain) {
+            saveAgain = false;
+            return true;
         }
+        saving = false;
+        busy.onNext(moving);
+        return false;
     }
 
-    private final ExecutorService exec = Executors.newFixedThreadPool(2);
-    private final AtomicBoolean moving = new AtomicBoolean();
-    private final AtomicInteger saveResume = new AtomicInteger();
-    private final BehaviorSubject<State> stateChangedEvent =
-            BehaviorSubject.createDefault(new State(false, false, System.currentTimeMillis()));
-
-    public boolean isMoving()
-    {
-        return moving.get();
-    }
-
-    public void setMoving(boolean moving)
-    {
-        this.moving.set(moving);
-        emitChangedEvent();
-    }
-
-    public boolean isSaveResume()
-    {
-        return saveResume.get() > 0;
-    }
-
-    public void setSaveResume(boolean saveResume)
-    {
-        if (saveResume)
-            this.saveResume.incrementAndGet();
-        else
-            this.saveResume.decrementAndGet();
-        emitChangedEvent();
-    }
-
-    public Observable<State> observeStateChanging()
-    {
-        return stateChangedEvent;
-    }
-
-    private void emitChangedEvent()
-    {
-        exec.submit(() -> stateChangedEvent.onNext(
-                new State(moving.get(), saveResume.get() > 0, System.currentTimeMillis())));
+    Completable awaitIdle() {
+        return busy.filter(active -> !active).firstOrError().ignoreElement();
     }
 }

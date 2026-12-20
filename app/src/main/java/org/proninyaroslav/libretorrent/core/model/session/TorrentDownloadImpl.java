@@ -23,6 +23,7 @@ package org.proninyaroslav.libretorrent.core.model.session;
 import static org.proninyaroslav.libretorrent.core.model.data.TorrentInfo.MAX_ETA;
 
 import android.net.Uri;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -87,11 +88,10 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.reactivex.rxjava3.core.Completable;
-import io.reactivex.rxjava3.disposables.Disposable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /*
  * This class encapsulate one stream with running torrent.
@@ -113,7 +113,9 @@ class TorrentDownloadImpl implements TorrentDownload {
             AlertType.TORRENT_REMOVED.swig(),
             AlertType.TORRENT_PAUSED.swig(),
             AlertType.TORRENT_RESUMED.swig(),
+            AlertType.SESSION_STATS.swig(),
             AlertType.SAVE_RESUME_DATA.swig(),
+            AlertType.SAVE_RESUME_DATA_FAILED.swig(),
             AlertType.FILE_PRIO.swig(),
             AlertType.STORAGE_MOVED.swig(),
             AlertType.STORAGE_MOVED_FAILED.swig(),
@@ -135,13 +137,16 @@ class TorrentDownloadImpl implements TorrentDownload {
     private final Queue<TorrentEngineListener> listeners;
     private final InnerListener listener;
     private final Uri partsFile;
-    private long lastSaveResumeTime;
+    private volatile long nextResumeSave;
+    private long nextCounterCheck;
+    private long savedUpload;
+    private long savedDownload;
     private final AtomicReference<String> name;
     private final TorrentCriticalWork criticalWork = new TorrentCriticalWork();
     private boolean autoManaged;
     private boolean recheckWhilePaused;
     private boolean autoPausedRecheck;
-    private boolean stopRequested = false;
+    private volatile boolean stopRequested;
     private boolean stopped = false;
     private Completable stopEvent;
     private boolean resumeDataRejected;
@@ -165,6 +170,9 @@ class TorrentDownloadImpl implements TorrentDownload {
         this.name = new AtomicReference<>(handle.getName());
         partsFile = getPartsFile();
         listener = new InnerListener();
+        var status = th.status(true);
+        savedUpload = status.allTimeUpload();
+        savedDownload = status.allTimeDownload();
         sessionManager.addListener(listener);
 
         var torrent = repo.getTorrentById(id);
@@ -209,6 +217,10 @@ class TorrentDownloadImpl implements TorrentDownload {
 
         @Override
         public void alert(Alert<?> alert) {
+            if (alert.type() == AlertType.SESSION_STATS) {
+                checkpointCounters();
+                return;
+            }
             if (!(alert instanceof TorrentAlert<?>))
                 return;
 
@@ -243,6 +255,10 @@ class TorrentDownloadImpl implements TorrentDownload {
                     break;
                 case SAVE_RESUME_DATA:
                     serializeResumeData((SaveResumeDataAlert) alert);
+                    break;
+                case SAVE_RESUME_DATA_FAILED:
+                    Log.w(TAG, "Failed to save resume data for " + id);
+                    finishResumeSave();
                     break;
                 case FILE_PRIO:
                     if (!((org.libtorrent4j.alerts.FilePrioAlert) alert).error().isError()) {
@@ -284,10 +300,9 @@ class TorrentDownloadImpl implements TorrentDownload {
     }
 
     private void onStorageMoved(boolean success) {
+        saveResumeData(true);
         criticalWork.setMoving(false);
         notifyListeners((listener) -> listener.onTorrentMoved(id, success));
-
-        saveResumeData(true);
     }
 
     private void resetTorrentError() {
@@ -480,32 +495,43 @@ class TorrentDownloadImpl implements TorrentDownload {
         saveResumeData(true);
     }
 
-    /*
-     * Generate fast-resume data for the torrent, see libtorrent documentation
-     */
+    // Seeds can upload indefinitely without a PIECE_FINISHED alert.
+    private void checkpointCounters() {
+        long now = SystemClock.elapsedRealtime();
+        if (now < nextCounterCheck || now < nextResumeSave || stopRequested
+                || hasMissingFiles || operationNotAllowed())
+            return;
+
+        nextCounterCheck = now + SAVE_RESUME_SYNC_TIME;
+        var status = th.status(true);
+        if (status.allTimeUpload() != savedUpload || status.allTimeDownload() != savedDownload)
+            saveResumeData(false);
+    }
 
     @Override
     public void saveResumeData(boolean force) {
-        long now = System.currentTimeMillis();
-
-        if (force || (now - lastSaveResumeTime) >= SAVE_RESUME_SYNC_TIME)
-            lastSaveResumeTime = now;
-        else
-            /* Skip, too fast, see SAVE_RESUME_SYNC_TIME */
+        if (!force && SystemClock.elapsedRealtime() < nextResumeSave)
             return;
+        if (criticalWork.beginSave(force))
+            requestResumeSave();
+    }
 
+    private void requestResumeSave() {
+        nextResumeSave = SystemClock.elapsedRealtime() + SAVE_RESUME_SYNC_TIME;
         try {
             if (th.isValid()) {
-                criticalWork.setSaveResume(true);
                 th.saveResumeData(TorrentHandle.SAVE_INFO_DICT);
+                return;
             }
-
         } catch (Exception e) {
-            Log.w(TAG, "Error triggering resume data of " + id + ":");
-            Log.w(TAG, Log.getStackTraceString(e));
-
-            criticalWork.setSaveResume(false);
+            Log.w(TAG, "Error triggering resume data of " + id, e);
         }
+        finishResumeSave();
+    }
+
+    private void finishResumeSave() {
+        if (criticalWork.finishSave())
+            requestResumeSave();
     }
 
     private void serializeResumeData(SaveResumeDataAlert alert) {
@@ -525,12 +551,14 @@ class TorrentDownloadImpl implements TorrentDownload {
                 data = libtorrent.write_resume_data(params).bencode();
             }
             repo.addFastResume(new FastResume(id, Vectors.byte_vector2bytes(data)));
+            savedUpload = params.getTotal_uploaded();
+            savedDownload = params.getTotal_downloaded();
 
         } catch (Throwable e) {
             Log.e(TAG, Log.getStackTraceString(e));
 
         } finally {
-            criticalWork.setSaveResume(false);
+            finishResumeSave();
         }
     }
 
@@ -546,34 +574,17 @@ class TorrentDownloadImpl implements TorrentDownload {
 
         stopRequested = true;
 
-        /* Wait to complete critical works */
-        stopEvent = Completable.create((emitter) -> {
-            if (emitter.isDisposed())
-                return;
+        if (!hasMissingFiles)
+            saveResumeData(true);
 
-            AtomicLong recentChangeTime = new AtomicLong(-1);
-            Disposable d = criticalWork.observeStateChanging()
-                    .timeout(CRITICAL_WORK_WAIT_TIMEOUT, TimeUnit.MILLISECONDS) /* Avoid infinite wait */
-                    .subscribe(
-                            (state) -> {
-                                if (state.changeTime < recentChangeTime.get())
-                                    return;
-                                recentChangeTime.set(state.changeTime);
-                                if (!(emitter.isDisposed() || state.isDuringChange())) {
-                                    doStop();
-                                    emitter.onComplete();
-                                }
-                            },
-                            (err) -> {
-                                Log.e(TAG, "Error waiting for critical work: "
-                                        + Log.getStackTraceString(err));
-                                if (!emitter.isDisposed()) {
-                                    doStop();
-                                    emitter.onComplete();
-                                }
-                            });
-            emitter.setDisposable(d);
-        });
+        // SessionManager.stop() must not run on the native alert thread.
+        stopEvent = criticalWork.awaitIdle()
+                .timeout(CRITICAL_WORK_WAIT_TIMEOUT, TimeUnit.MILLISECONDS)
+                .doOnError(err -> Log.e(TAG, "Error waiting for critical work", err))
+                .onErrorComplete()
+                .observeOn(Schedulers.io())
+                .doOnComplete(this::doStop)
+                .cache();
 
         return stopEvent;
     }
@@ -1638,7 +1649,7 @@ class TorrentDownloadImpl implements TorrentDownload {
         AlertListener listener = new AlertListener() {
             @Override
             public int[] types() {
-                return new int[]{AlertType.SAVE_RESUME_DATA.swig()};
+                return new int[]{AlertType.SAVE_RESUME_DATA.swig(), AlertType.SAVE_RESUME_DATA_FAILED.swig()};
             }
 
             @Override
@@ -1671,7 +1682,7 @@ class TorrentDownloadImpl implements TorrentDownload {
             sessionManager.addListener(listener);
 
             if (th.isValid()) {
-                th.saveResumeData(TorrentHandle.SAVE_INFO_DICT);
+                saveResumeData(true);
                 signal.await(alertListenTimeout, TimeUnit.MILLISECONDS);
             }
         } catch (InterruptedException e) {
