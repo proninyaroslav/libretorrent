@@ -32,10 +32,10 @@ public class TorrentCriticalWorkTest {
         var stop = work.awaitIdle().test();
         for (int i = 0; i < 20; i++)
             assertFalse(work.beginSave(true));
-        assertTrue(work.finishSave());
+        assertTrue(work.finishSave(true));
         stop.assertNotComplete();
         work.setMoving(true);
-        assertFalse(work.finishSave());
+        assertFalse(work.finishSave(true));
         stop.assertNotComplete();
         work.setMoving(false);
         stop.assertComplete();
@@ -46,8 +46,32 @@ public class TorrentCriticalWorkTest {
         var work = new TorrentCriticalWork();
         assertTrue(work.beginSave(true));
         assertFalse(work.beginSave(false));
-        assertFalse(work.finishSave());
+        assertFalse(work.finishSave(true));
         work.awaitIdle().test().assertComplete();
         assertTrue(work.beginSave(false));
+    }
+    @Test
+    public void finalSaveRetriesFailureAndWaitsForSuccess() {
+        var work = new TorrentCriticalWork();
+        assertTrue(work.beginSave(true));
+        assertFalse(work.beginFinalSave());
+        var stop = work.awaitIdle().test();
+        assertTrue(work.finishSave(false));
+        assertTrue(work.finishSave(false));
+        stop.assertNotComplete();
+        assertFalse(work.finishSave(true));
+        stop.assertComplete();
+    }
+
+
+    @Test
+    public void finalSaveReportsFailureAfterOneRetry() {
+        var work = new TorrentCriticalWork();
+        assertTrue(work.beginFinalSave());
+        var stop = work.awaitIdle().test();
+        assertTrue(work.finishSave(false));
+        stop.assertNotComplete();
+        assertFalse(work.finishSave(false));
+        stop.assertError(IllegalStateException.class);
     }
 }

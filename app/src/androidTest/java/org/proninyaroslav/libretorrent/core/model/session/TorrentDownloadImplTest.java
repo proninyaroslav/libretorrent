@@ -27,6 +27,7 @@ import android.os.SystemClock;
 import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -134,7 +135,12 @@ public class TorrentDownloadImplTest
         settings.setBoolean(settings_pack.bool_types.enable_natpmp.swigValue(), false);
         var seeder = new SessionManager(false);
         var downloader = new SessionManager(false);
-        var db = Room.inMemoryDatabaseBuilder(context, AppDatabase.class).build();
+        String probe = InstrumentationRegistry.getArguments().getString("checkpointProbe");
+        boolean disk = "before".equals(probe) || "after".equals(probe);
+        if (disk)
+            context.deleteDatabase("checkpoint-test.db");
+        var db = (disk ? Room.databaseBuilder(context, AppDatabase.class, "checkpoint-test.db")
+                : Room.inMemoryDatabaseBuilder(context, AppDatabase.class)).build();
         var peerDb = Room.inMemoryDatabaseBuilder(context, AppDatabase.class).build();
         try {
             seeder.start(new SessionParams(settings));
@@ -146,7 +152,19 @@ public class TorrentDownloadImplTest
             });
             var handle = seeder.find(info.infoHash());
             String id = handle.infoHash().toHex();
-            var repo = new TorrentRepositoryImpl(context, db);
+            var failNextWrite = new java.util.concurrent.atomic.AtomicBoolean();
+            var failedWrites = new java.util.concurrent.atomic.AtomicInteger();
+            var repo = new TorrentRepositoryImpl(context, db) {
+                @Override
+                public void addFastResume(FastResume resume) {
+                    if (failNextWrite.get() && decode(resume).getTotal_uploaded() > 0
+                            && failNextWrite.compareAndSet(true, false)) {
+                        failedWrites.incrementAndGet();
+                        throw new android.database.sqlite.SQLiteException("Injected Room write failure");
+                    }
+                    super.addFastResume(resume);
+                }
+            };
             repo.addTorrent(new Torrent(id, Uri.fromFile(source.getParentFile()), "data", false, 0, false, false));
             var task = new TorrentDownloadImpl(seeder, repo, SystemFacadeHelper.getFileSystemFacade(context),
                     new ConcurrentLinkedQueue<>(), id, handle, false);
@@ -169,10 +187,17 @@ public class TorrentDownloadImplTest
             await("transfer finished", () -> peer.status(true).isSeeding());
             await("upload accounted", () -> handle.status(true).allTimeUpload() >= content.length);
             long uploaded = handle.status(true).allTimeUpload();
+            if ("before".equals(probe)) {
+                assertEquals(0, decode(repo.getFastResumeById(id)).getTotal_uploaded());
+                android.os.Process.killProcess(android.os.Process.myPid());
+                fail("Process must exit before the checkpoint");
+            }
             long start = SystemClock.elapsedRealtime();
             if (stop) {
                 assertEquals(0, decode(repo.getFastResumeById(id)).getTotal_uploaded());
+                failNextWrite.set(true);
                 assertTrue(task.requestStop().blockingAwait(5, TimeUnit.SECONDS));
+                assertEquals(1, failedWrites.get());
             }
             while (!stop && SystemClock.elapsedRealtime() - start < 15000
                     && decode(repo.getFastResumeById(id)).getTotal_uploaded() != uploaded) {
@@ -180,6 +205,10 @@ public class TorrentDownloadImplTest
             }
             var saved = decode(repo.getFastResumeById(id));
             assertEquals(uploaded, saved.getTotal_uploaded());
+            if (disk) {
+                android.os.Process.killProcess(android.os.Process.myPid());
+                fail("Process must exit after committing the checkpoint");
+            }
             assertTrue(peerTask.requestStop().blockingAwait(5, TimeUnit.SECONDS));
             long downloaded = peer.status(true).allTimeDownload();
             assertTrue(downloaded >= content.length);
@@ -195,6 +224,27 @@ public class TorrentDownloadImplTest
             db.close();
             peerDb.close();
             org.apache.commons.io.FileUtils.deleteQuietly(root);
+        }
+    }
+
+    @Test
+    public void restoreDiskCheckpointInNewProcess() {
+        String probe = InstrumentationRegistry.getArguments().getString("checkpointProbe");
+        org.junit.Assume.assumeTrue("before".equals(probe) || "after".equals(probe));
+        Context context = ApplicationProvider.getApplicationContext();
+        var db = Room.databaseBuilder(context, AppDatabase.class, "checkpoint-test.db").build();
+        try {
+            var repo = new TorrentRepositoryImpl(context, db);
+            var saved = decode(repo.getFastResumeById(repo.getAllTorrents().get(0).id));
+            assertEquals("before".equals(probe) ? 0 : 1024 * 1024, saved.getTotal_uploaded());
+            var settings = new SettingsPack().listenInterfaces("127.0.0.1:0");
+            settings.setEnableDht(false);
+            settings.setEnableLsd(false);
+            settings.setBoolean(settings_pack.bool_types.enable_upnp.swigValue(), false);
+            settings.setBoolean(settings_pack.bool_types.enable_natpmp.swigValue(), false);
+            assertRestoredCounters(settings, saved);
+        } finally {
+            db.close();
         }
     }
 

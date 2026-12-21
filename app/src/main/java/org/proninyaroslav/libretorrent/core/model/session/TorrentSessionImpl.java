@@ -453,12 +453,15 @@ public class TorrentSessionImpl extends SessionManager
             try {
                 th = swig().find_torrent(hash);
                 if (th != null && th.is_valid()) {
-                    // Fetch bencode asynchronously in AlertListener
                     var task = torrentTasks.get(strHash);
-                    if (task != null)
-                        task.saveResumeData(true);
-                    else
-                        th.save_resume_data(torrent_handle.save_info_dict);
+                    if (task != null) {
+                        byte[] metadata = task.getBencode();
+                        if (metadata == null)
+                            throw new IOException("Unable to read metadata for " + strHash);
+                        loadedMagnets.put(strHash, metadata);
+                    } else if (!magnets.contains(strHash)) {
+                        throw new IOException("Torrent is still being added: " + strHash);
+                    }
                 } else {
                     add = true;
                 }

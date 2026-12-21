@@ -258,7 +258,7 @@ class TorrentDownloadImpl implements TorrentDownload {
                     break;
                 case SAVE_RESUME_DATA_FAILED:
                     Log.w(TAG, "Failed to save resume data for " + id);
-                    finishResumeSave();
+                    finishResumeSave(false);
                     break;
                 case FILE_PRIO:
                     if (!((org.libtorrent4j.alerts.FilePrioAlert) alert).error().isError()) {
@@ -526,15 +526,16 @@ class TorrentDownloadImpl implements TorrentDownload {
         } catch (Exception e) {
             Log.w(TAG, "Error triggering resume data of " + id, e);
         }
-        finishResumeSave();
+        finishResumeSave(false);
     }
 
-    private void finishResumeSave() {
-        if (criticalWork.finishSave())
+    private void finishResumeSave(boolean success) {
+        if (criticalWork.finishSave(success))
             requestResumeSave();
     }
 
     private void serializeResumeData(SaveResumeDataAlert alert) {
+        boolean success = false;
         try {
             var params = alert.params().swig();
             var flags = params.getFlags();
@@ -553,12 +554,13 @@ class TorrentDownloadImpl implements TorrentDownload {
             repo.addFastResume(new FastResume(id, Vectors.byte_vector2bytes(data)));
             savedUpload = params.getTotal_uploaded();
             savedDownload = params.getTotal_downloaded();
+            success = true;
 
         } catch (Throwable e) {
             Log.e(TAG, Log.getStackTraceString(e));
 
         } finally {
-            finishResumeSave();
+            finishResumeSave(success);
         }
     }
 
@@ -574,8 +576,8 @@ class TorrentDownloadImpl implements TorrentDownload {
 
         stopRequested = true;
 
-        if (!hasMissingFiles)
-            saveResumeData(true);
+        if (!hasMissingFiles && criticalWork.beginFinalSave())
+            requestResumeSave();
 
         // SessionManager.stop() must not run on the native alert thread.
         stopEvent = criticalWork.awaitIdle()
@@ -1649,31 +1651,20 @@ class TorrentDownloadImpl implements TorrentDownload {
         AlertListener listener = new AlertListener() {
             @Override
             public int[] types() {
-                return new int[]{AlertType.SAVE_RESUME_DATA.swig(), AlertType.SAVE_RESUME_DATA_FAILED.swig()};
+                return new int[]{AlertType.SAVE_RESUME_DATA.swig()};
             }
 
             @Override
             public void alert(Alert<?> alert) {
-                torrent_handle alertTh = ((TorrentAlert<?>) alert).swig().getHandle();
-                if (alertTh == null || !alertTh.is_valid() || alertTh.info_hash().ne(th.swig().info_hash())) {
+                var saved = (SaveResumeDataAlert) alert;
+                if (!saved.handle().swig().eq(th.swig()))
                     return;
-                }
-                AlertType type = alert.type();
-                if (type.equals(AlertType.SAVE_RESUME_DATA)) {
-                    try {
-                        byte_vector bytes = libtorrent.write_torrent_file_buf_ex(
-                                ((SaveResumeDataAlert) alert).params().swig()
-                        );
-                        data.set(Vectors.byte_vector2bytes(bytes));
-                    } catch (Throwable e) {
-                        Log.e(TAG, "Error building torrent data", e);
-                    } finally {
-                        signal.countDown();
-                    }
-                }
-                if (type.equals(AlertType.SAVE_RESUME_DATA_FAILED)) {
-                    Log.e(TAG, "Error saving resume data");
+                try {
+                    byte_vector bytes = libtorrent.write_torrent_file_buf_ex(saved.params().swig());
+                    data.set(Vectors.byte_vector2bytes(bytes));
                     signal.countDown();
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "Error building torrent data", e);
                 }
             }
         };
@@ -1686,7 +1677,7 @@ class TorrentDownloadImpl implements TorrentDownload {
                 signal.await(alertListenTimeout, TimeUnit.MILLISECONDS);
             }
         } catch (InterruptedException e) {
-            return data.get();
+            Thread.currentThread().interrupt();
         } finally {
             sessionManager.removeListener(listener);
         }

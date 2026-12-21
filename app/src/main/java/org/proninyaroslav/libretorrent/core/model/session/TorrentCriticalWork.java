@@ -24,14 +24,18 @@ import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 
 class TorrentCriticalWork {
-    private final BehaviorSubject<Boolean> busy = BehaviorSubject.createDefault(false);
+    private final BehaviorSubject<State> state = BehaviorSubject.createDefault(State.IDLE);
+    private enum State { BUSY, IDLE, FINAL_SAVE_FAILED }
+    private boolean finalSaveFailed;
     private boolean moving;
     private boolean saving;
     private boolean saveAgain;
+    private int finalRetries;
+    private boolean finalSave;
 
     synchronized void setMoving(boolean moving) {
         this.moving = moving;
-        busy.onNext(moving || saving);
+        publishState();
     }
 
     synchronized boolean beginSave(boolean force) {
@@ -40,22 +44,42 @@ class TorrentCriticalWork {
             return false;
         }
         saving = true;
-        busy.onNext(true);
+        publishState();
         return true;
     }
 
+    synchronized boolean beginFinalSave() {
+        finalSave = true;
+        finalRetries = 1;
+        return beginSave(true);
+    }
+
     // Keep shutdown waiting across a queued priority change or final save.
-    synchronized boolean finishSave() {
+    synchronized boolean finishSave(boolean success) {
         if (saveAgain) {
             saveAgain = false;
             return true;
         }
+        if (finalSave && !success && finalRetries > 0) {
+            finalRetries--;
+            return true;
+        }
+        finalSaveFailed = finalSave && !success;
+        finalSave = false;
         saving = false;
-        busy.onNext(moving);
+        publishState();
         return false;
     }
 
+    private void publishState() {
+        state.onNext(moving || saving ? State.BUSY
+                : finalSaveFailed ? State.FINAL_SAVE_FAILED : State.IDLE);
+    }
+
     Completable awaitIdle() {
-        return busy.filter(active -> !active).firstOrError().ignoreElement();
+        return state.filter(value -> value != State.BUSY).firstOrError()
+                .flatMapCompletable(value -> value == State.FINAL_SAVE_FAILED
+                        ? Completable.error(new IllegalStateException("Final resume data save failed"))
+                        : Completable.complete());
     }
 }
