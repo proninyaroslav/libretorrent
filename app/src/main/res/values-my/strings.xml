@@ -1,3 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ok">အိုကေ</string>
+    <string name="cancel">ပယ်ဖျက်</string>
+    <string name="yes">ဟုတ်ကဲ့</string>
+    <string name="no">မဟုတ်ဘူး</string>
+    <string name="error">အမှား</string>
+    <string name="warning">သတိ</string>
+    <string name="shutdown">ပိတ်ပါ</string>
+    <string name="replace">လှဲလယ်ပါ</string>
+    <string name="add">ပေါင်းထည့်ပါ</string>
+    <string name="delete">ဖျက်သိမ်းပါ</string>
+    <string name="deleting">ဖျက်သိမ်းနေပါတယ်…</string>
+    <string name="select_all">အားလုံးရွေးပါ</string>
+    <string name="save">သိမ်းဆည်းပါ</string>
+    <string name="search">ရှာဖွေပါ</string>
 </resources>
