@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId 'org.proninyaroslav.libretorrent'
         minSdkVersion 24
-        targetSdkVersion 35
+        targetSdkVersion 36
         compileSdkVersion 36
         // Version code format: 0000xx0
         // xx - version code
