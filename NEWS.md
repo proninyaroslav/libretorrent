@@ -1,4 +1,4 @@
-### Version 4.2 (preliminary)
+### Version 4.2 (2026-12-26)
 
 * Added:
     - I2P support and I2P connection settings
