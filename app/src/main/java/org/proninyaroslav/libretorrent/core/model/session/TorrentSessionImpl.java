@@ -300,6 +300,7 @@ public class TorrentSessionImpl extends SessionManager
         File saveDir = new File(path);
 
         List<MagnetPreview> cancelledPending = new ArrayList<>();
+        Set<String> activeHandleHashes = null;
         synchronized (syncMagnet) {
             if (operationNotAllowed())
                 throw new IOException("Torrent session stopped");
@@ -322,13 +323,23 @@ public class TorrentSessionImpl extends SessionManager
 
             Set<String> allHashes = adds.hashesOf(addEntry);
             TorrentHandle activeHandle = findNonPreviewByHashes(allHashes);
-            if (activeHandle != null)
-                throw new IOException("Torrent already active: " + torrent.id);
+            if (activeHandle != null) {
+                activeHandleHashes = infoHashKeys(activeHandle.swig().info_hashes());
+                activeHandleHashes.add(activeHandle.infoHash().toHex());
+            } else {
+                if (!adds.beginAdd(addEntry))
+                    throw new IOException("Torrent is being restored: " + torrent.id);
 
-            if (!adds.beginAdd(addEntry))
-                throw new IOException("Torrent is being restored: " + torrent.id);
-
-            cancelledPending.addAll(removeConflictingPendingPreviews(allHashes));
+                cancelledPending.addAll(removeConflictingPendingPreviews(allHashes));
+            }
+        }
+        if (activeHandleHashes != null) {
+            String activeExistingId = findExistingTorrentId(activeHandleHashes);
+            if (activeExistingId != null) {
+                mergeTorrent(activeExistingId, params);
+                throw new TorrentAlreadyExistsException();
+            }
+            throw new IOException("Torrent already active: " + torrent.id);
         }
 
         for (var pending : cancelledPending) {
