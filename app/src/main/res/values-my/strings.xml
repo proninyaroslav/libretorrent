@@ -571,18 +571,9 @@
     <string name="i2p_settings_applied">I2P ဆက်တင်တွေ အသုံးချပြီးပါပြီ</string>
     <string name="i2p_settings_apply_after_reboot">အက်ပ်ကို ပြန်ဖွင့်မှ I2P ဆက်တင်တွေ အသက်ဝင်ပါမယ်</string>
     <string name="peer_i2p">I2P peer</string>
-    <plurals name="ip_filter_add_error">
-        <item quantity="one">Could not add IP filter (%1$d failed). Maybe the file is damaged or in the wrong format.</item>
-        <item quantity="other">IP filter ထည့်လို့ မရပါဘူး (%1$d ခု မအောင်မြင်ပါ)။ ဖိုင်ပျက်နေတာ ဒါမှမဟုတ် ဖိုင်ပုံစံ မှားနေတာ ဖြစ်နိုင်ပါတယ်။</item>
-    </plurals>
-    <plurals name="error_decode_torrent">
-        <item quantity="one">Could not decode .torrent file. Maybe it is damaged or in the wrong format.</item>
-        <item quantity="other">.torrent ဖိုင်ကို ဖတ်လို့ မရပါဘူး။ ဖိုင်ပျက်နေတာ ဒါမှမဟုတ် ပုံစံမှားနေတာ ဖြစ်နိုင်ပါတယ်။</item>
-    </plurals>
-    <plurals name="error_file_not_found_add_torrent">
-        <item quantity="one">Could not add the torrent. Maybe the .torrent file moved, or got deleted.</item>
-        <item quantity="other">Torrent ထည့်လို့ မရပါဘူး။ .torrent ဖိုင် ရွှေ့သွားတာ ဒါမှမဟုတ် ပျက်သွားတာ ဖြစ်နိုင်ပါတယ်။</item>
-    </plurals>
+    <string name="ip_filter_add_error">IP filter ထည့်လို့ မရပါဘူး (%1$d ခု မအောင်မြင်ပါ)။ ဖိုင်ပျက်နေတာ ဒါမှမဟုတ် ဖိုင်ပုံစံ မှားနေတာ ဖြစ်နိုင်ပါတယ်။</string>
+    <string name="error_decode_torrent">.torrent ဖိုင်ကို ဖတ်လို့ မရပါဘူး။ ဖိုင်ပျက်နေတာ ဒါမှမဟုတ် ပုံစံမှားနေတာ ဖြစ်နိုင်ပါတယ်။</string>
+    <string name="error_file_not_found_add_torrent">Torrent ထည့်လို့ မရပါဘူး။ .torrent ဖိုင် ရွှေ့သွားတာ ဒါမှမဟုတ် ပျက်သွားတာ ဖြစ်နိုင်ပါတယ်။</string>
     <plurals name="torrent_info_size_template_plural">
         <item quantity="zero">%1$s \u2022 %2$d files</item>
         <item quantity="one">%1$s \u2022 %2$d file</item>
