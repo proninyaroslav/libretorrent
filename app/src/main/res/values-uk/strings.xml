@@ -61,7 +61,7 @@
     <string name="error_open_torrent_file">Не вдалося відкрити .torrent файл</string>
     <string name="open_file">Відкрити файл</string>
     <string name="settings">Налаштування</string>
-    <string name="ip_filter_add_error">Не вдалося додати IP-фільтр (%1$d не вдалось). Можливо, файл пошкоджений або в неправильному форматі?</string>
+    <string name="ip_filter_add_error">Не вдалося додати IP-фільтр (збій %1$d ). Можливо, файл пошкоджений або в неправильному форматі.</string>
     <string name="ip_filter_add_success">Додано IP-фільтр</string>
     <string name="proxy_settings_applied">Використання нових параметрів проксі-сервера.</string>
     <string name="proxy_settings_apply_after_reboot">Перезапустіть програму, щоб використовувати нові параметри проксі-сервера.</string>
@@ -154,12 +154,12 @@
     <string name="perm_denied_warning">Щоб завантажити торренти та отримати доступ до файлів .torrent, потрібен дозвіл на зберігання. Ви дійсно хочете відмовити в цьому дозволі?</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Додати торент</string>
-    <string name="error_decode_torrent">Помилка декодування торенту. Можливо, файл пошкоджений або має неправильний формат?</string>
+    <string name="error_decode_torrent">Помилка декодування торенту. Можливо, файл пошкоджений або має неправильний формат.</string>
     <string name="error_io_torrent">Помилка читання торент-файлу</string>
     <string name="error_fetch_link">Не вдалося отримати дані з посилання</string>
     <string name="error_invalid_link_or_path">Недійсне посилання або шлях до торренту</string>
     <string name="error_add_torrent">Не вдалося додати торент</string>
-    <string name="error_file_not_found_add_torrent">Не вдалося додати торент. Можливо, торент-файл переміщено або видалено?</string>
+    <string name="error_file_not_found_add_torrent">Не вдалося додати торент. Можливо, торент-файл переміщено або видалено.</string>
     <string name="error_io_add_torrent">Не вдалося додати торент. Помилка вводу/виводу.</string>
     <string name="torrent_exist">Торент вже існує. Торенти були об\'єднані</string>
     <string name="error_field_required">Обов\'язкове поле</string>
@@ -616,10 +616,18 @@
         <item quantity="other">%1$s • %2$d файлів</item>
     </plurals>
     <string name="pref_locale_title">Мова</string>
-    <string name="pref_theme_black_backgrounds_summary">Використовуйте чорний фон у темній темі</string>
-    <string name="pref_black_backgrounds">Чорний фон</string>
+    <string name="pref_theme_black_backgrounds_summary">Використовувати чорне тло у темній темі</string>
+    <string name="pref_black_backgrounds">Чорне тло</string>
     <string name="pref_locale_summary">Змінити мову застосунку</string>
     <string name="pref_locale_system_default">Як у системі</string>
     <string name="pref_proxy_require_all_connections_title">Вимагати проксі для всіх з’єднань</string>
     <string name="pref_proxy_require_all_connections_summary">Вимикає DHT, Local Service Discovery, UPnP та NAT-PMP, поки проксі-сервер активний. Ці функції неможливо маршрутизувати через проксі, тому вони можуть розкрити вашу справжню IP-адресу та DNS-запити навіть за наявності налаштованого проксі.</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">Налаштування I2P</string>
+    <string name="pref_i2p_enabled">Увімкнути I2P</string>
+    <string name="pref_i2p_enabled_summary">З\'єднатися з мережею I2P через міст SAM</string>
+    <string name="pref_i2p_hostname">Ім\'я хосту SAM</string>
+    <string name="pref_i2p_hostname_summary">Адреса мосту I2P SAM (типово: 127.0.0.1)</string>
+    <string name="pref_i2p_port">Порт мосту SAM</string>
+    <string name="pref_i2p_port_summary">Порт мосту I2P SAM (типово: 7656)</string>
 </resources>

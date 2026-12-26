@@ -622,4 +622,24 @@
     <string name="pref_locale_system_default">Domyślny systemowy</string>
     <string name="pref_proxy_require_all_connections_title">Wymagaj proxy dla wszystkich połączeń</string>
     <string name="pref_proxy_require_all_connections_summary">Wyłącza DHT, Local Service Discovery, UPnP i NAT-PMP, gdy proxy jest aktywne. Funkcje te nie mogą być przekierowywane przez proxy i w przeciwnym razie ujawniłyby Twój rzeczywisty adres IP i zapytania DNS, nawet mając skonfigurowane proxy.</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">Ustawienia I2P</string>
+    <string name="pref_i2p_enabled">Włącz I2P</string>
+    <string name="pref_i2p_enabled_summary">Łącz się z siecią I2P przez mostek SAM</string>
+    <string name="pref_i2p_hostname">Nazwa hosta mostka SAM</string>
+    <string name="pref_i2p_hostname_summary">Adres mostka I2P SAM (domyślnie: 127.0.0.1)</string>
+    <string name="pref_i2p_port">Port mostka SAM</string>
+    <string name="pref_i2p_port_summary">Port mostka I2P SAM (domyślnie: 7656)</string>
+    <string name="pref_i2p_allow_mixed">Zezwalaj na mieszane roje</string>
+    <string name="pref_i2p_allow_mixed_summary">Umożliwia udział zwykłych (spoza I2P) uczestników w rojach torrent I2P</string>
+    <string name="pref_i2p_advanced_title">Zaawansowane ustawienia tuneli</string>
+    <string name="pref_i2p_inbound_quantity">Liczba tuneli przychodzących</string>
+    <string name="pref_i2p_outbound_quantity">Liczba tuneli wychodzących</string>
+    <string name="pref_i2p_inbound_length">Długość tunelu przychodzącego</string>
+    <string name="pref_i2p_outbound_length">Długość tunelu wychodzącego</string>
+    <string name="pref_i2p_inbound_length_variance">Odchylenie długości tunelu przychodzącego</string>
+    <string name="pref_i2p_outbound_length_variance">Odchylenie długość tunelu wychodzącego</string>
+    <string name="i2p_settings_applied">Zastosowano ustawienia I2P</string>
+    <string name="i2p_settings_apply_after_reboot">Ustawienia I2P zostaną zastosowane po ponownym uruchomieniu</string>
+    <string name="peer_i2p">Uczestnik I2P</string>
 </resources>
