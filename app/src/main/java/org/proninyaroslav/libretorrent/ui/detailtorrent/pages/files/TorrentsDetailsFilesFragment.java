@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -26,7 +27,6 @@ import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.text.format.Formatter;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -58,6 +58,7 @@ import org.proninyaroslav.libretorrent.core.model.filetree.BencodeFileTree;
 import org.proninyaroslav.libretorrent.core.model.filetree.FilePriority;
 import org.proninyaroslav.libretorrent.core.sorting.BaseSorting;
 import org.proninyaroslav.libretorrent.core.sorting.FileTreeSorting;
+import org.proninyaroslav.libretorrent.core.utils.BindingAdapterUtils;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
 import org.proninyaroslav.libretorrent.databinding.FragmentTorrentDetailsFilesBinding;
@@ -371,9 +372,9 @@ public class TorrentsDetailsFilesFragment extends Fragment
         }
 
         binding.filesSize.setText(getString(R.string.files_size,
-                Formatter.formatFileSize(activity.getApplicationContext(),
+                BindingAdapterUtils.formatTorrentFileSize(requireContext(),
                         viewModel.fileTree.nonIgnoreFileSize()),
-                Formatter.formatFileSize(activity.getApplicationContext(),
+                BindingAdapterUtils.formatTorrentFileSize(requireContext(),
                         viewModel.fileTree.size())));
     }
 

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -98,6 +99,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -451,8 +453,15 @@ public class TorrentSessionImpl extends SessionManager
             try {
                 th = swig().find_torrent(hash);
                 if (th != null && th.is_valid()) {
-                    // Fetch bencode asynchronously in AlertListener
-                    th.save_resume_data(torrent_handle.save_info_dict);
+                    var task = torrentTasks.get(strHash);
+                    if (task != null) {
+                        byte[] metadata = task.getBencode();
+                        if (metadata == null)
+                            throw new IOException("Unable to read metadata for " + strHash);
+                        loadedMagnets.put(strHash, metadata);
+                    } else if (!magnets.contains(strHash)) {
+                        throw new IOException("Torrent is still being added: " + strHash);
+                    }
                 } else {
                     add = true;
                 }
@@ -463,7 +472,7 @@ public class TorrentSessionImpl extends SessionManager
                     if (TextUtils.isEmpty(p.getName()))
                         p.setName(strHash);
 
-                    p.setSave_path(File.createTempFile("libretorrent-magnets", strHash).getAbsolutePath());
+                    p.setSave_path(newMagnetSavePath().getAbsolutePath());
 
                     torrent_flags_t flags = p.getFlags();
                     flags = flags.and_(TorrentFlags.AUTO_MANAGED.inv());
@@ -492,6 +501,11 @@ public class TorrentSessionImpl extends SessionManager
         }
 
         return new org.libtorrent4j.AddTorrentParams(p);
+    }
+
+    static File newMagnetSavePath() {
+        // save_path names a directory. Metadata-only fetches do not need to create it.
+        return new File(FileUtils.getTempDirectory(), "libretorrent-magnet-" + UUID.randomUUID());
     }
 
     private org.libtorrent4j.AddTorrentParams parseMagnetUri(String uri) {
@@ -565,7 +579,7 @@ public class TorrentSessionImpl extends SessionManager
         }
     }
 
-    private List<AnnounceEntry> extractTrackers(bdecode_node n, boolean fromMagnet) {
+    List<AnnounceEntry> extractTrackers(bdecode_node n, boolean fromMagnet) {
         var announceNode = n.dict_find_list_ex("announce-list");
         if (!announceNode.type().equals(bdecode_node.type_t.list_t)) {
             var urls = new ArrayList<AnnounceEntry>(1);
@@ -592,7 +606,7 @@ public class TorrentSessionImpl extends SessionManager
                     if (e.url().isEmpty()) {
                         continue;
                     }
-                    e.tier((short) j);
+                    e.tier((short) i);
                     e.failLimit((short) 0);
                     if (fromMagnet) {
                         e.swig().setSource((short) announce_entry.tracker_source.source_magnet_link.swigValue());
@@ -867,7 +881,6 @@ public class TorrentSessionImpl extends SessionManager
         if (stopRequested.getAndSet(true))
             return;
 
-        saveAllResumeData();
         stopTasks();
     }
 
@@ -896,14 +909,6 @@ public class TorrentSessionImpl extends SessionManager
     private void checkStop() {
         if (stopRequested.get() && torrentTasks.isEmpty() && addTorrentsList.isEmpty())
             super.stop();
-    }
-
-    private void saveAllResumeData() {
-        for (TorrentDownload task : torrentTasks.values()) {
-            if (task == null || task.hasMissingFiles())
-                continue;
-            task.saveResumeData(false);
-        }
     }
 
     @Override
@@ -1676,16 +1681,21 @@ public class TorrentSessionImpl extends SessionManager
         swig().async_add_torrent(p);
     }
 
-    private void addDefaultTrackers(add_torrent_params p) {
+    void addDefaultTrackers(add_torrent_params p) {
         String[] defaultTrackers = getSettings().defaultTrackersList;
-        if (defaultTrackers != null && defaultTrackers.length > 0) {
-            string_vector v = p.getTrackers();
-            if (v == null) {
-                v = new string_vector();
-            }
-            v.addAll(Arrays.asList(defaultTrackers));
-            p.setTrackers(v);
+        if (defaultTrackers == null || defaultTrackers.length == 0)
+            return;
+
+        var metadata = p.ti_ptr();
+        if (metadata != null && metadata.priv())
+            return;
+
+        string_vector trackers = p.getTrackers();
+        if (trackers == null) {
+            trackers = new string_vector();
         }
+        trackers.addAll(Arrays.asList(defaultTrackers));
+        p.setTrackers(trackers);
     }
 
     @Override
