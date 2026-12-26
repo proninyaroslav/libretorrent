@@ -324,10 +324,17 @@ public class TorrentSessionMagnetTest {
         var id = ti.infoHash().toHex();
         var client = localSession(context);
         try {
-            var pending = client.fetchMagnet(magnetUri(ti));
+            // Hybrid .torrent must cancel a pending v1-only preview even though keys differ (v1 vs v2).
+            var v1Magnet = "magnet:?xt=urn:btih:" + ti.infoHashes().getV1().toHex();
+            var pending = client.fetchMagnet(v1Magnet);
             var params = new AddTorrentParams(Uri.fromFile(file).toString(), false, id, "test",
-                    new Priority[]{Priority.DEFAULT, Priority.IGNORE}, Uri.fromFile(context.getCacheDir()),
+                    new Priority[]{Priority.DEFAULT, Priority.IGNORE}, Uri.parse("invalid://preview"),
                     false, true, java.util.Collections.emptyList(), false);
+            org.junit.Assert.assertThrows(org.proninyaroslav.libretorrent.core.exception.UnknownUriException.class,
+                    () -> client.addTorrent(params, false));
+            pending.second.test().assertNotComplete().assertNoErrors();
+
+            params.downloadPath = Uri.fromFile(context.getCacheDir());
             client.addTorrent(params, false);
             pending.second.test().assertError(IOException.class);
             await(() -> client.getTask(id) != null);
@@ -355,8 +362,14 @@ public class TorrentSessionMagnetTest {
             var pending = client.fetchMagnet(uri);
             var other = client.fetchMagnet(uri);
             var params = new AddTorrentParams(uri, true, hash, "test", new Priority[0],
-                    Uri.fromFile(context.getCacheDir()), false, true,
+                    Uri.parse("invalid://preview"), false, true,
                     java.util.Collections.emptyList(), false);
+            org.junit.Assert.assertThrows(org.proninyaroslav.libretorrent.core.exception.UnknownUriException.class,
+                    () -> client.addTorrent(params, false));
+            pending.second.test().assertNotComplete().assertNoErrors();
+            other.second.test().assertNotComplete().assertNoErrors();
+
+            params.downloadPath = Uri.fromFile(context.getCacheDir());
             var torrent = client.addTorrent(params, false);
             assertEquals(uri, torrent.getMagnet());
             pending.second.test().assertError(java.util.concurrent.CancellationException.class);

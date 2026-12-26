@@ -27,6 +27,7 @@ import org.proninyaroslav.libretorrent.core.exception.DecodeException;
 import org.proninyaroslav.libretorrent.core.model.data.metainfo.TorrentMetaInfo;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.HashSet;
 
 import io.reactivex.rxjava3.core.Single;
@@ -35,6 +36,7 @@ import io.reactivex.rxjava3.subjects.SingleSubject;
 // Session-owned. Never retain a borrowed torrent_file_ptr after removing the handle.
 final class MagnetPreview {
     final String uri;
+    final HashSet<String> hashes = new HashSet<>(2);
     private final SingleSubject<TorrentMetaInfo> result = SingleSubject.create();
     private final HashSet<Single<TorrentMetaInfo>> owners = new HashSet<>();
     TorrentHandle temporary;
@@ -43,6 +45,19 @@ final class MagnetPreview {
 
     MagnetPreview(String uri) {
         this.uri = uri;
+    }
+
+    MagnetPreview(String uri, Collection<String> hashes) {
+        this.uri = uri;
+        this.hashes.addAll(hashes);
+    }
+
+    boolean matchesAny(Collection<String> other) {
+        for (String hash : other) {
+            if (hashes.contains(hash))
+                return true;
+        }
+        return false;
     }
 
     Single<TorrentMetaInfo> acquire() {
@@ -63,6 +78,7 @@ final class MagnetPreview {
         copy.set_ti(ti.swig());
         copy.setInfo_hashes(ti.infoHashes().swig());
         info = new TorrentMetaInfo(ti, resume);
+        hashes.addAll(TorrentSessionImpl.infoHashKeys(ti.infoHashes()));
         params = copy;
     }
 

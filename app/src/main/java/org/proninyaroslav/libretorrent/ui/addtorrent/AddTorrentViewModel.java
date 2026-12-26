@@ -181,7 +181,7 @@ public class AddTorrentViewModel extends AndroidViewModel {
     @Override
     protected void onCleared() {
         finish();
-        disposable.clear();
+        disposable.dispose();
         info.removeOnPropertyChangedCallback(infoCallback);
         mutableParams.getDirPath().removeOnPropertyChangedCallback(dirPathCallback);
     }
@@ -323,11 +323,11 @@ public class AddTorrentViewModel extends AndroidViewModel {
                     if (finished || magnetRequest != request)
                         return;
                     info.set(downloadInfo);
-                    decodeState.setValue(new DecodeState(Status.FETCHING_MAGNET_COMPLETED));
+                    decodeState.postValue(new DecodeState(Status.FETCHING_MAGNET_COMPLETED));
                 },
                 error -> {
                     if (!finished && magnetRequest == request)
-                        decodeState.setValue(new DecodeState(Status.ERROR, error));
+                        decodeState.postValue(new DecodeState(Status.ERROR, error));
                 }));
     }
 
