@@ -254,7 +254,7 @@
                             android:layout_marginBottom="24dp"
                             android:theme="@style/ThemeOverlay.App.TextInputLayout.OnSurfaceContainer">
 
-                            <AutoCompleteTextView
+                            <org.proninyaroslav.libretorrent.ui.customviews.SelectionAutoCompleteTextView
                                 android:id="@+id/piece_size"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -271,7 +271,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="24dp">
 
-                            <AutoCompleteTextView
+                            <org.proninyaroslav.libretorrent.ui.customviews.SelectionAutoCompleteTextView
                                 android:id="@+id/torrent_version"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"

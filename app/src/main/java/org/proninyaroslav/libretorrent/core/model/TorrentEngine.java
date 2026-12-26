@@ -89,7 +89,6 @@ import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Single;
-import io.reactivex.rxjava3.core.SingleEmitter;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -405,73 +404,23 @@ public class TorrentEngine {
         if (!isRunning())
             return null;
 
-        MagnetInfo info = session.fetchMagnet(uri);
-        if (info == null)
-            return null;
-        Single<TorrentMetaInfo> res = createFetchMagnetSingle(info.getSha1hash());
-
-        return Pair.create(info, res);
+        return session.fetchMagnet(uri);
     }
 
     public MagnetInfo parseMagnet(@NonNull String uri) {
         return session.parseMagnet(uri);
     }
 
-    private Single<TorrentMetaInfo> createFetchMagnetSingle(String targetHash) {
-        return Single.create((emitter) -> {
-            TorrentEngineListener listener = new TorrentEngineListener() {
-                @Override
-                public void onMagnetLoaded(@NonNull String hash, byte[] bencode) {
-                    if (!targetHash.equals(hash))
-                        return;
-
-                    if (!emitter.isDisposed()) {
-                        if (bencode == null)
-                            emitter.onError(new IOException(new NullPointerException("bencode is null")));
-                        else
-                            sendInfoToEmitter(emitter, bencode);
-                    }
-                }
-            };
-            if (!emitter.isDisposed()) {
-                /* Check if metadata is already loaded */
-                byte[] bencode = session.getLoadedMagnet(targetHash);
-                if (bencode == null) {
-                    session.addListener(listener);
-                    emitter.setDisposable(Disposable.fromAction(() ->
-                            session.removeListener(listener)));
-                } else {
-                    sendInfoToEmitter(emitter, bencode);
-                }
-            }
-        });
-    }
-
-    private void sendInfoToEmitter(SingleEmitter<TorrentMetaInfo> emitter, byte[] bencode) {
-        TorrentMetaInfo info;
-        try {
-            info = new TorrentMetaInfo(bencode);
-
-        } catch (DecodeException e) {
-            Log.e(TAG, Log.getStackTraceString(e));
-            if (!emitter.isDisposed())
-                emitter.onError(e);
-            return;
-        }
-
-        if (!emitter.isDisposed())
-            emitter.onSuccess(info);
-    }
-
-    /*
-     * Used only for magnets from the magnetList (non added magnets)
-     */
-
     public void cancelFetchMagnet(@NonNull String infoHash) {
         if (!isRunning())
             return;
 
         session.cancelFetchMagnet(infoHash);
+    }
+
+    public void cancelFetchMagnet(@NonNull String infoHash, @NonNull Single<TorrentMetaInfo> owner) {
+        if (isRunning())
+            session.cancelFetchMagnet(infoHash, owner);
     }
 
     public void pauseResumeTorrent(@NonNull String id) {

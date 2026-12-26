@@ -1,4 +1,5 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2016-2019 Yaroslav Pronin <proninyaroslav@mail.ru>
  *
  * This file is part of LibreTorrent.
@@ -52,8 +53,6 @@ public abstract class TorrentEngineListener
     public void onTorrentMoved(@NonNull String id, boolean success) {}
 
     public void onIpFilterParsed(int ruleCount) {}
-
-    public void onMagnetLoaded(@NonNull String hash, byte[] bencode) {}
 
     public void onTorrentMetadataLoaded(@NonNull String id, Exception err) {}
 
