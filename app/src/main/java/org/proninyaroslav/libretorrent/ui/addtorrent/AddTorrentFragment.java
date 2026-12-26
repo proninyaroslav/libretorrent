@@ -1,4 +1,5 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
  * Copyright (C) 2026 Andrey Makoldin <avlaaak@gmail.com>
  *
@@ -340,7 +341,9 @@ public class AddTorrentFragment extends Fragment {
     public void handleDecodeException(@NonNull Throwable e) {
         Log.e(TAG, "Unable to decode a torrent", e);
 
-        if (e instanceof DecodeException) {
+        if (e instanceof java.util.concurrent.CancellationException) {
+            showErrorDialog(getString(R.string.magnet_preview_cancelled), true);
+        } else if (e instanceof DecodeException) {
             showErrorDialog(getString(R.string.error_decode_torrent), true);
         } else if (e instanceof FetchLinkException) {
             showErrorDialog(getString(R.string.error_fetch_link), true);

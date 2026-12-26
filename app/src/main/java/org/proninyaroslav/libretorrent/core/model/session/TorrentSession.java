@@ -1,4 +1,5 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2016-2021 Yaroslav Pronin <proninyaroslav@mail.ru>
  *
  * This file is part of LibreTorrent.
@@ -22,6 +23,7 @@ package org.proninyaroslav.libretorrent.core.model.session;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
+import androidx.core.util.Pair;
 
 import org.proninyaroslav.libretorrent.core.exception.DecodeException;
 import org.proninyaroslav.libretorrent.core.exception.TorrentAlreadyExistsException;
@@ -31,10 +33,13 @@ import org.proninyaroslav.libretorrent.core.model.AddTorrentParams;
 import org.proninyaroslav.libretorrent.core.model.TorrentEngineListener;
 import org.proninyaroslav.libretorrent.core.model.data.MagnetInfo;
 import org.proninyaroslav.libretorrent.core.model.data.entity.Torrent;
+import org.proninyaroslav.libretorrent.core.model.data.metainfo.TorrentMetaInfo;
 import org.proninyaroslav.libretorrent.core.settings.SessionSettings;
 
 import java.io.File;
 import java.io.IOException;
+
+import io.reactivex.rxjava3.core.Single;
 
 public interface TorrentSession
 {
@@ -52,10 +57,6 @@ public interface TorrentSession
 
     SessionSettings getSettings();
 
-    byte[] getLoadedMagnet(String hash);
-
-    void removeLoadedMagnet(String hash);
-
     Torrent addTorrent(
             @NonNull AddTorrentParams params,
             boolean removeFile
@@ -69,11 +70,13 @@ public interface TorrentSession
 
     void restoreTorrents();
 
-    MagnetInfo fetchMagnet(@NonNull String uri) throws Exception;
+    Pair<MagnetInfo, Single<TorrentMetaInfo>> fetchMagnet(@NonNull String uri) throws Exception;
 
     MagnetInfo parseMagnet(@NonNull String uri);
 
     void cancelFetchMagnet(@NonNull String infoHash);
+
+    void cancelFetchMagnet(@NonNull String infoHash, @NonNull Single<TorrentMetaInfo> owner);
 
     long getDownloadSpeed();
 

@@ -25,6 +25,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.core.util.Pair;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
@@ -32,7 +33,6 @@ import org.libtorrent4j.AlertListener;
 import org.libtorrent4j.AnnounceEntry;
 import org.libtorrent4j.BDecodeNode;
 import org.libtorrent4j.ErrorCode;
-import org.libtorrent4j.Pair;
 import org.libtorrent4j.SessionHandle;
 import org.libtorrent4j.SessionManager;
 import org.libtorrent4j.SessionParams;
@@ -48,9 +48,9 @@ import org.libtorrent4j.alerts.I2pAlert;
 import org.libtorrent4j.alerts.ListenFailedAlert;
 import org.libtorrent4j.alerts.MetadataReceivedAlert;
 import org.libtorrent4j.alerts.PortmapErrorAlert;
-import org.libtorrent4j.alerts.SaveResumeDataAlert;
 import org.libtorrent4j.alerts.SessionErrorAlert;
-import org.libtorrent4j.alerts.TorrentAlert;
+import org.libtorrent4j.alerts.AddTorrentAlert;
+import org.libtorrent4j.alerts.TorrentErrorAlert;
 import org.libtorrent4j.swig.add_torrent_params;
 import org.libtorrent4j.swig.alert;
 import org.libtorrent4j.swig.alert_category_t;
@@ -94,12 +94,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Queue;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -109,6 +110,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
@@ -128,7 +130,7 @@ public class TorrentSessionImpl extends SessionManager
             AlertType.PORTMAP_LOG.swig(),
             AlertType.TORRENT_LOG.swig(),
             AlertType.SESSION_STATS.swig(),
-            AlertType.SAVE_RESUME_DATA.swig(),
+            AlertType.TORRENT_ERROR.swig(),
             AlertType.I2P.swig(),
     };
 
@@ -143,14 +145,12 @@ public class TorrentSessionImpl extends SessionManager
     private final ConcurrentLinkedQueue<TorrentEngineListener> listeners = new ConcurrentLinkedQueue<>();
     private SessionSettings settings = new SessionSettings();
     private final ReentrantLock settingsLock = new ReentrantLock();
-    private final Queue<LoadTorrentTask> restoreTorrentsQueue = new LinkedList<>();
+    private final Queue<LoadTorrentTask> restoreTorrentsQueue = new ConcurrentLinkedQueue<>();
     private final ExecutorService loadTorrentsExec;
     private final ConcurrentHashMap<String, TorrentDownload> torrentTasks = new ConcurrentHashMap<>();
-    /* Wait list for non added magnets */
-    private final HashSet<String> magnets = new HashSet<>();
-    private final ConcurrentHashMap<String, byte[]> loadedMagnets = new ConcurrentHashMap<>();
-    private final ArrayList<String> addTorrentsList = new ArrayList<>();
-    private final ReentrantLock syncMagnet = new ReentrantLock();
+    private final HashMap<String, MagnetPreview> magnets = new HashMap<>();
+    private final SessionAdds adds = new SessionAdds();
+    private final Object syncMagnet = new Object();
     private final CompositeDisposable disposables = new CompositeDisposable();
     private final TorrentRepository repo;
     private final FileSystemFacade fs;
@@ -224,16 +224,6 @@ public class TorrentSessionImpl extends SessionManager
         }
     }
 
-    @Override
-    public byte[] getLoadedMagnet(String hash) {
-        return loadedMagnets.get(hash);
-    }
-
-    @Override
-    public void removeLoadedMagnet(String hash) {
-        loadedMagnets.remove(hash);
-    }
-
     private boolean operationNotAllowed() {
         return swig() == null || stopRequested.get();
     }
@@ -259,45 +249,77 @@ public class TorrentSessionImpl extends SessionManager
                 params.firstLastPiecePriority
         );
 
-        byte[] bencode = null;
-        if (params.fromMagnet) {
-            bencode = getLoadedMagnet(params.sha1hash);
-            removeLoadedMagnet(params.sha1hash);
-            if (bencode == null)
-                torrent.setMagnetUri(params.source);
+        String key = params.fromMagnet ? parseMagnet(params.source).getSha1hash() : torrent.id;
+        synchronized (syncMagnet) {
+            if (operationNotAllowed() || !adds.reserve(torrent.id))
+                throw new IOException("Torrent is still being added: " + torrent.id);
+        }
+        try {
+            return addReservedTorrent(torrent, key, params, removeFile);
+        } catch (Exception e) {
+            adds.abortAdd(torrent.id);
+            checkStop();
+            throw e;
+        }
+    }
+
+    private Torrent addReservedTorrent(Torrent torrent, String key, AddTorrentParams params,
+                                       boolean removeFile) throws IOException, TorrentAlreadyExistsException,
+            DecodeException, UnknownUriException {
+        add_torrent_params prepared = null;
+        MagnetPreview pending = null;
+        synchronized (syncMagnet) {
+            var preview = magnets.get(key);
+            if (params.fromMagnet) {
+                boolean selected = params.filePriorities != null && params.filePriorities.length > 0;
+                if (preview != null && preview.info != null && preview.uri.equals(params.source)
+                        && preview.info.sha1Hash.equals(torrent.id) && params.filePriorities != null) {
+                    if (selected && params.filePriorities.length != preview.info.fileCount)
+                        throw new IOException("Invalid magnet file selection");
+                    prepared = preview.copyParams();
+                } else {
+                    if (selected)
+                        throw new IOException("Magnet preview expired");
+                    torrent.setMagnetUri(params.source);
+                }
+            }
+            if (preview != null && preview.temporary != null) {
+                pending = magnets.remove(key);
+                removeTemporary(pending);
+            }
+        }
+        if (pending != null) {
+            if (params.fromMagnet && pending.uri.equals(params.source) && params.filePriorities != null)
+                pending.fail(new CancellationException());
+            else
+                pending.fail(new IOException("Torrent is being added by another source"));
         }
 
         if (repo.getTorrentById(torrent.id) != null) {
-            mergeTorrent(torrent.id, params, bencode);
+            mergeTorrent(torrent.id, params);
             throw new TorrentAlreadyExistsException();
         }
 
-        repo.addTorrent(torrent);
-        if (!params.tags.isEmpty()) {
-            repo.replaceTags(torrent.id, params.tags);
-        }
-
-        if (!torrent.isDownloadingMetadata()) {
-            /*
-             * This is possible if the magnet data came after Torrent object
-             * has already been created and nothing is known about the received data
-             */
-            if (params.filePriorities.length == 0) {
-                try (FileDescriptorWrapper w = fs.getFD(Uri.parse(params.source))) {
-                    FileDescriptor outFd = w.open("r");
-                    try (FileInputStream is = new FileInputStream(outFd)) {
-                        TorrentMetaInfo info = new TorrentMetaInfo(is);
-                        params.filePriorities = new Priority[info.fileCount];
-                        Arrays.fill(params.filePriorities, Priority.DEFAULT);
-                    }
-                } catch (FileNotFoundException e) {
-                    /* Ignore */
+        if (!params.fromMagnet && params.filePriorities.length == 0) {
+            try (FileDescriptorWrapper w = fs.getFD(Uri.parse(params.source))) {
+                FileDescriptor outFd = w.open("r");
+                try (FileInputStream is = new FileInputStream(outFd)) {
+                    TorrentMetaInfo info = new TorrentMetaInfo(is);
+                    params.filePriorities = new Priority[info.fileCount];
+                    Arrays.fill(params.filePriorities, Priority.DEFAULT);
                 }
+            } catch (FileNotFoundException e) {
+                /* Ignore */
             }
         }
 
+        if (!adds.beginAdd(torrent.id))
+            throw new IOException("Torrent is being restored: " + torrent.id);
+        repo.addTorrent(torrent);
         try {
-            download(torrent.id, params, bencode);
+            if (!params.tags.isEmpty())
+                repo.replaceTags(torrent.id, params.tags);
+            download(torrent.id, params, prepared);
 
         } catch (Exception e) {
             repo.deleteTorrent(torrent);
@@ -315,21 +337,19 @@ public class TorrentSessionImpl extends SessionManager
         return torrent;
     }
 
-    private void download(String id, AddTorrentParams params, byte[] bencode) throws IOException, UnknownUriException {
+    private void download(String id, AddTorrentParams params, add_torrent_params prepared) throws IOException, UnknownUriException {
         if (operationNotAllowed())
-            return;
-
-        cancelFetchMagnet(id);
+            throw new IOException("Torrent session stopped");
 
         Torrent torrent = repo.getTorrentById(id);
         if (torrent == null)
             throw new IOException("Torrent " + id + " is null");
 
-        addTorrentsList.add(params.sha1hash);
-
         String path = fs.makeFileSystemPath(params.downloadPath);
         File saveDir = new File(path);
         if (torrent.isDownloadingMetadata()) {
+            if (find(Sha1Hash.parseHex(id)) != null)
+                throw new IOException("Torrent already active: " + id);
             download(params.source, saveDir, params.addPaused, params.sequentialDownload);
             return;
         }
@@ -339,9 +359,11 @@ public class TorrentSessionImpl extends SessionManager
             task.remove(false);
 
         if (params.fromMagnet) {
-            download(bencode,
+            if (find(Sha1Hash.parseHex(id)) != null)
+                throw new IOException("Torrent already active: " + id);
+            download(prepared,
                     saveDir,
-                    params.filePriorities,
+                    params.filePriorities.length == 0 ? null : params.filePriorities,
                     params.sequentialDownload,
                     params.addPaused
             );
@@ -409,19 +431,59 @@ public class TorrentSessionImpl extends SessionManager
     }
 
     @Override
-    public MagnetInfo fetchMagnet(@NonNull String uri) throws Exception {
-        if (operationNotAllowed())
-            return null;
+    public Pair<MagnetInfo, Single<TorrentMetaInfo>> fetchMagnet(@NonNull String uri) throws Exception {
+        MagnetInfo info = parseMagnet(uri);
+        String key = info.getSha1hash();
+        MagnetPreview preview;
+        Single<TorrentMetaInfo> owner;
+        boolean existingTask;
+        synchronized (syncMagnet) {
+            if (!started || operationNotAllowed())
+                throw new IOException("Torrent session stopped");
+            preview = magnets.get(key);
+            if (preview != null) {
+                if (!preview.uri.equals(uri))
+                    throw new IOException("Another magnet preview is active for " + key);
+                return Pair.create(info, preview.acquire());
+            }
 
-        org.libtorrent4j.AddTorrentParams params = parseMagnetUri(uri);
-        org.libtorrent4j.AddTorrentParams resParams = fetchMagnet(params);
-        if (resParams == null)
-            return null;
-
-        List<Priority> priorities = Arrays.asList(PriorityConverter.convert(resParams.filePriorities()));
-
-        return new MagnetInfo(uri, resParams.getInfoHashes().getBest().toHex(),
-                resParams.getName(), priorities);
+            if (adds.busy(key))
+                throw new IOException("Torrent is still being added: " + key);
+            preview = new MagnetPreview(uri);
+            var existing = find(Sha1Hash.parseHex(key));
+            existingTask = existing != null && existing.isValid();
+            if (existingTask) {
+                if (!torrentTasks.containsKey(existing.infoHash().toHex()))
+                    throw new IOException("Torrent is still being added: " + key);
+                preview.prepare(existing.torrentFile(), existing.swig().get_resume_data());
+                magnets.put(key, preview);
+            } else {
+                var p = org.libtorrent4j.AddTorrentParams.parseMagnetUri(uri).swig();
+                p.setName(info.getName());
+                p.setSave_path(newMagnetSavePath().getAbsolutePath());
+                p.setFlags(p.getFlags().and_(TorrentFlags.AUTO_MANAGED.inv())
+                        .or_(TorrentFlags.UPLOAD_MODE).or_(TorrentFlags.STOP_WHEN_READY)
+                        .or_(TorrentFlags.DUPLICATE_IS_ERROR));
+                addDefaultTrackers(p);
+                magnets.put(key, preview);
+                try {
+                    var ec = new error_code();
+                    var handle = swig().add_torrent(p, ec);
+                    if (ec.failed() || !handle.is_valid())
+                        throw new IOException("Cannot fetch magnet: " + ec.message());
+                    preview.temporary = new TorrentHandle(handle);
+                    handle.resume();
+                } catch (Exception e) {
+                    magnets.remove(key);
+                    removeTemporary(preview);
+                    throw e;
+                }
+            }
+            owner = preview.acquire();
+        }
+        if (existingTask)
+            preview.publish();
+        return Pair.create(info, owner);
     }
 
     @Override
@@ -434,102 +496,51 @@ public class TorrentSessionImpl extends SessionManager
                 Arrays.asList(PriorityConverter.convert(p.filePriorities())));
     }
 
-    private org.libtorrent4j.AddTorrentParams fetchMagnet(org.libtorrent4j.AddTorrentParams params) throws Exception {
-        if (operationNotAllowed())
-            return null;
-
-        add_torrent_params p = params.swig();
-
-        sha1_hash hash = p.getInfo_hashes().get_best();
-        if (hash == null)
-            return null;
-        String strHash = hash.to_hex();
-        torrent_handle th = null;
-        boolean add = false;
-
-        try {
-            syncMagnet.lock();
-
-            try {
-                th = swig().find_torrent(hash);
-                if (th != null && th.is_valid()) {
-                    var task = torrentTasks.get(strHash);
-                    if (task != null) {
-                        byte[] metadata = task.getBencode();
-                        if (metadata == null)
-                            throw new IOException("Unable to read metadata for " + strHash);
-                        loadedMagnets.put(strHash, metadata);
-                    } else if (!magnets.contains(strHash)) {
-                        throw new IOException("Torrent is still being added: " + strHash);
-                    }
-                } else {
-                    add = true;
-                }
-
-                if (add) {
-                    magnets.add(strHash);
-
-                    if (TextUtils.isEmpty(p.getName()))
-                        p.setName(strHash);
-
-                    p.setSave_path(newMagnetSavePath().getAbsolutePath());
-
-                    torrent_flags_t flags = p.getFlags();
-                    flags = flags.and_(TorrentFlags.AUTO_MANAGED.inv());
-                    flags = flags.or_(TorrentFlags.UPLOAD_MODE);
-                    flags = flags.or_(TorrentFlags.STOP_WHEN_READY);
-                    p.setFlags(flags);
-
-                    addDefaultTrackers(p);
-
-                    error_code ec = new error_code();
-                    th = swig().add_torrent(p, ec);
-                    if (!th.is_valid() || ec.failed())
-                        magnets.remove(strHash);
-                    th.resume();
-                }
-
-            } finally {
-                syncMagnet.unlock();
-            }
-
-        } catch (Exception e) {
-            if (add && th != null && th.is_valid())
-                swig().remove_torrent(th);
-
-            throw new Exception(e);
-        }
-
-        return new org.libtorrent4j.AddTorrentParams(p);
-    }
-
     static File newMagnetSavePath() {
         // save_path names a directory. Metadata-only fetches do not need to create it.
         return new File(FileUtils.getTempDirectory(), "libretorrent-magnet-" + UUID.randomUUID());
     }
 
-    private org.libtorrent4j.AddTorrentParams parseMagnetUri(String uri) {
-        error_code ec = new error_code();
-        add_torrent_params p = libtorrent.parse_magnet_uri(uri, ec);
-
-        if (ec.value() != 0)
-            throw new IllegalArgumentException(ec.message());
-
-        return new org.libtorrent4j.AddTorrentParams(p);
+    @Override
+    public void cancelFetchMagnet(@NonNull String infoHash) {
+        releasePreview(infoHash, null);
     }
 
     @Override
-    public void cancelFetchMagnet(@NonNull String infoHash) {
-        if (operationNotAllowed() || !magnets.contains(infoHash))
-            return;
-
-        magnets.remove(infoHash);
-        TorrentHandle th = find(Sha1Hash.parseHex(infoHash));
-        if (th != null && th.isValid())
-            remove(th, SessionHandle.DELETE_FILES);
+    public void cancelFetchMagnet(@NonNull String infoHash, @NonNull Single<TorrentMetaInfo> owner) {
+        releasePreview(infoHash, owner);
     }
 
-    private void mergeTorrent(String id, AddTorrentParams params, byte[] bencode) {
+    private MagnetPreview releasePreview(String key, Single<TorrentMetaInfo> owner) {
+        MagnetPreview preview;
+        synchronized (syncMagnet) {
+            preview = magnets.get(key);
+            if (preview == null || (owner != null && !preview.release(owner)))
+                return null;
+            magnets.remove(key);
+            removeTemporary(preview);
+        }
+        if (preview.info == null)
+            preview.fail(new CancellationException());
+        return preview;
+    }
+
+    private void removeTemporary(MagnetPreview preview) {
+        if (preview.temporary != null) {
+            remove(preview.temporary, SessionHandle.DELETE_FILES);
+            preview.temporary = null;
+        }
+    }
+
+    private MagnetPreview temporaryPreview(TorrentHandle handle) {
+        for (var preview : magnets.values()) {
+            if (preview.temporary != null && preview.temporary.swig().eq(handle.swig()))
+                return preview;
+        }
+        return null;
+    }
+
+    private void mergeTorrent(String id, AddTorrentParams params) {
         if (operationNotAllowed()) {
             return;
         }
@@ -546,7 +557,7 @@ public class TorrentSessionImpl extends SessionManager
         task.setFirstLastPiecePriority(params.firstLastPiecePriority);
 
         try {
-            mergeTrackersAndSeeds(id, params, bencode);
+            mergeTrackersAndSeeds(id, params);
             task.saveResumeData(true);
         } catch (Exception e) {
             Log.e(TAG, "Unable to merge trackers and seeds:", e);
@@ -559,15 +570,26 @@ public class TorrentSessionImpl extends SessionManager
         }
     }
 
-    private void mergeTrackersAndSeeds(String id, AddTorrentParams params, byte[] bencode) throws IOException {
+    private void mergeTrackersAndSeeds(String id, AddTorrentParams params) throws IOException {
         var th = find(Sha1Hash.parseHex(id));
         if (th != null) {
-            byte[] b;
-            if (bencode == null) {
-                b = FileUtils.readFileToByteArray(new File(Objects.requireNonNull(Uri.parse(params.source).getPath())));
-            } else {
-                b = bencode;
+            if (params.fromMagnet) {
+                var p = org.libtorrent4j.AddTorrentParams.parseMagnetUri(params.source).swig();
+                var trackers = p.getTrackers();
+                var tiers = p.getTracker_tiers();
+                for (int i = 0; i < trackers.size(); i++) {
+                    var entry = new AnnounceEntry(trackers.get(i));
+                    entry.swig().setSource((short) announce_entry.tracker_source.source_magnet_link.swigValue());
+                    if (i < tiers.size())
+                        entry.tier(tiers.get(i).shortValue());
+                    th.addTracker(entry);
+                }
+                var seeds = p.getUrl_seeds();
+                for (int i = 0; i < seeds.size(); i++)
+                    th.addUrlSeed(seeds.get(i));
+                return;
             }
+            byte[] b = FileUtils.readFileToByteArray(new File(Objects.requireNonNull(Uri.parse(params.source).getPath())));
             bdecode_node n = BDecodeNode.bdecode(b).swig();
 
             for (var tracker : extractTrackers(n, params.fromMagnet)) {
@@ -881,7 +903,7 @@ public class TorrentSessionImpl extends SessionManager
         if (stopRequested.getAndSet(true))
             return;
 
-        stopTasks();
+        checkStop();
     }
 
     private void stopTasks() {
@@ -903,12 +925,14 @@ public class TorrentSessionImpl extends SessionManager
     private void handleStoppingTasks() {
         /* Handles must be destructed before the session is destructed */
         torrentTasks.clear();
-        checkStop();
+        super.stop();
     }
 
     private void checkStop() {
-        if (stopRequested.get() && torrentTasks.isEmpty() && addTorrentsList.isEmpty())
-            super.stop();
+        // Include tasks registered by late ADD_TORRENT alerts in the final save.
+        // Never stop the native session on its own alert thread.
+        if (stopRequested.get() && adds.startDrain())
+            Schedulers.io().scheduleDirect(this::stopTasks);
     }
 
     @Override
@@ -978,8 +1002,15 @@ public class TorrentSessionImpl extends SessionManager
         started = false;
         enableSessionLogger(false);
         parseIpFilterThread = null;
-        magnets.clear();
-        loadedMagnets.clear();
+        List<MagnetPreview> cancelled;
+        synchronized (syncMagnet) {
+            cancelled = new ArrayList<>(magnets.values());
+            magnets.clear();
+        }
+        for (var preview : cancelled) {
+            if (preview.info == null)
+                preview.fail(new IOException("Torrent session stopped"));
+        }
         removeListener(torrentTaskListener);
         removeListener(innerListener);
     }
@@ -987,6 +1018,7 @@ public class TorrentSessionImpl extends SessionManager
     @Override
     protected void onAfterStop() {
         notifyListeners(TorrentEngineListener::onSessionStopped);
+        adds.reset();
         stopRequested.set(false);
     }
 
@@ -1012,32 +1044,51 @@ public class TorrentSessionImpl extends SessionManager
         public void alert(Alert<?> alert) {
             switch (alert.type()) {
                 case ADD_TORRENT:
-                    TorrentAlert<?> torrentAlert = (TorrentAlert<?>) alert;
-                    TorrentHandle th = find(torrentAlert.handle().infoHash());
-                    if (th == null)
+                    var added = (AddTorrentAlert) alert;
+                    var source = added.handle();
+                    if (added.error().isError()) {
+                        String id = added.params().getInfoHashes().getBest().toHex();
+                        if (adds.active(id)) {
+                            boolean wasAdding = adds.complete(id);
+                            checkStop();
+                            if (!wasAdding)
+                                runNextLoadTorrentTask();
+                            Log.e(TAG, "Cannot add torrent " + id + ": " + added.error().getMessage());
+                        }
                         break;
+                    }
+                    TorrentHandle th;
+                    synchronized (syncMagnet) {
+                        if (!source.isValid() || temporaryPreview(source) != null)
+                            break;
+                        th = find(source.infoHash());
+                        if (th == null || !th.swig().eq(source.swig()))
+                            break;
+                    }
                     String hash = th.infoHash().toHex();
-                    if (magnets.contains(hash))
-                        break;
-                    torrentTasks.put(hash, newTask(th, hash));
-                    if (addTorrentsList.contains(hash))
-                        notifyListeners((listener) ->
-                                listener.onTorrentAdded(hash));
-                    else
-                        notifyListeners((listener) ->
-                                listener.onTorrentLoaded(hash));
-                    addTorrentsList.remove(hash);
-                    checkStop();
-                    runNextLoadTorrentTask();
+                    try {
+                        torrentTasks.put(hash, newTask(th, hash));
+                        if (adds.isAdding(hash))
+                            notifyListeners(listener -> listener.onTorrentAdded(hash));
+                        else
+                            notifyListeners(listener -> listener.onTorrentLoaded(hash));
+                    } finally {
+                        boolean fresh = adds.complete(hash);
+                        checkStop();
+                        if (!fresh)
+                            runNextLoadTorrentTask();
+                    }
                     break;
                 case METADATA_RECEIVED:
-                    handleMetadataReceived((MetadataReceivedAlert) alert);
+                    completePreview(((MetadataReceivedAlert) alert).handle(), null);
                     break;
                 case SESSION_STATS:
                     handleStats();
                     break;
-                case SAVE_RESUME_DATA:
-                    handleSaveMetadata((SaveResumeDataAlert) alert);
+                case TORRENT_ERROR:
+                    var error = (TorrentErrorAlert) alert;
+                    completePreview(error.handle(), new IOException(error.error().getMessage()));
+                    break;
                 default:
                     checkError(alert);
                     if (settings.logging)
@@ -1090,27 +1141,27 @@ public class TorrentSessionImpl extends SessionManager
         });
     }
 
-    private void handleMetadataReceived(MetadataReceivedAlert alert) {
-        TorrentHandle th = alert.handle();
-        String hash = th.infoHash().toHex();
-        if (magnets.contains(hash)) {
-            th.saveResumeData(TorrentHandle.SAVE_INFO_DICT);
+    private void completePreview(TorrentHandle handle, Exception failure) {
+        MagnetPreview preview;
+        synchronized (syncMagnet) {
+            preview = temporaryPreview(handle);
+            if (preview == null)
+                return;
+            try {
+                if (failure == null)
+                    preview.prepare(handle.torrentFile(), handle.swig().get_resume_data());
+            } catch (Exception e) {
+                failure = e;
+            } finally {
+                removeTemporary(preview);
+            }
+            if (failure != null)
+                magnets.values().remove(preview);
         }
-    }
-
-    private void handleSaveMetadata(SaveResumeDataAlert alert) {
-        TorrentHandle th = alert.handle();
-        String hash = th.infoHash().toHex();
-        if (!magnets.contains(hash)) {
-            return;
-        }
-
-        byte_vector bytes = libtorrent.write_torrent_file_buf_ex(alert.params().swig());
-        loadedMagnets.put(hash, Vectors.byte_vector2bytes(bytes));
-        remove(th, SessionHandle.DELETE_FILES);
-
-        notifyListeners((listener) ->
-                listener.onMagnetLoaded(hash, loadedMagnets.get(hash)));
+        if (failure == null)
+            preview.publish();
+        else
+            preview.fail(failure instanceof RuntimeException ? new IOException(failure) : failure);
     }
 
     private void handleStats() {
@@ -1362,7 +1413,7 @@ public class TorrentSessionImpl extends SessionManager
     }
 
     private void setRandomPort(SessionSettings settings) {
-        Pair<Integer, Integer> range = SessionSettings.getRandomRangePort();
+        var range = SessionSettings.getRandomRangePort();
         settings.portRangeFirst = range.first;
         settings.portRangeSecond = range.second;
     }
@@ -1429,7 +1480,7 @@ public class TorrentSessionImpl extends SessionManager
     }
 
     private boolean isTorrentAlreadyRunning(String torrentId) {
-        return torrentTasks.containsKey(torrentId) || addTorrentsList.contains(torrentId);
+        return torrentTasks.containsKey(torrentId) || adds.active(torrentId);
     }
 
     private final class LoadTorrentTask implements Runnable {
@@ -1459,16 +1510,22 @@ public class TorrentSessionImpl extends SessionManager
 
         @Override
         public void run() {
+            if (operationNotAllowed() || torrentTasks.containsKey(torrentId) || !adds.beginRestore(torrentId)) {
+                runNextLoadTorrentTask();
+                return;
+            }
             try {
-                if (isTorrentAlreadyRunning(torrentId))
-                    return;
-
                 if (isMagnet)
                     download(magnetUri, saveDir, magnetPaused, magnetSequentialDownload);
                 else
                     restoreDownload(torrentId);
 
             } catch (Exception e) {
+                adds.complete(torrentId);
+                checkStop();
+                runNextLoadTorrentTask();
+                if (operationNotAllowed())
+                    return;
                 Log.e(TAG, "Unable to restore torrent from previous session: " + torrentId, e);
                 Torrent torrent = repo.getTorrentById(torrentId);
                 if (torrent != null) {
@@ -1486,7 +1543,7 @@ public class TorrentSessionImpl extends SessionManager
                           Priority[] priorities, boolean sequentialDownload,
                           boolean paused) {
         if (operationNotAllowed())
-            return;
+            throw new IllegalStateException("Torrent session stopped");
 
         if (bencode == null)
             throw new IllegalArgumentException("Torrent data is null");
@@ -1507,14 +1564,18 @@ public class TorrentSessionImpl extends SessionManager
         if (infoHash != null) {
             torrent_handle existing = swig().find_torrent(infoHash);
             if (existing != null && existing.is_valid())
-                return; /* Found a download with the same hash */
+                throw new IllegalStateException("Torrent already active: " + infoHash.to_hex());
         }
+        download(p, saveDir, priorities, sequentialDownload, paused);
+    }
 
+    private void download(add_torrent_params p, File saveDir, Priority[] priorities,
+                          boolean sequentialDownload, boolean paused) {
         if (saveDir != null)
             p.setSave_path(saveDir.getAbsolutePath());
 
         if (priorities != null) {
-            TorrentInfo ti = TorrentInfo.bdecode(bencode);
+            TorrentInfo ti = new TorrentInfo(p.ti_ptr());
             if (ti.files().numFiles() != priorities.length)
                 throw new IllegalArgumentException("Priorities count should be equals to the number of files");
 
@@ -1549,7 +1610,7 @@ public class TorrentSessionImpl extends SessionManager
 
         /* Apply I2P torrent flag if the torrent has .i2p trackers */
         if (settings.i2pEnabled) {
-            TorrentInfo tInfo = TorrentInfo.bdecode(bencode);
+            TorrentInfo tInfo = new TorrentInfo(p.ti_ptr());
             if (tInfo != null && tInfo.isI2p()) {
                 flags = flags.or_(TorrentFlags.I2P_TORRENT);
             }
@@ -1639,7 +1700,7 @@ public class TorrentSessionImpl extends SessionManager
             boolean sequentialDownload
     ) {
         if (operationNotAllowed())
-            return;
+            throw new IllegalStateException("Torrent session stopped");
 
         error_code ec = new error_code();
         add_torrent_params p = libtorrent.parse_magnet_uri(magnetUri, ec);
@@ -1649,11 +1710,10 @@ public class TorrentSessionImpl extends SessionManager
 
         sha1_hash info_hash = p.getInfo_hashes().get_best();
         if (info_hash == null)
-            return;
+            throw new IllegalArgumentException("Missing magnet hash");
         torrent_handle th = swig().find_torrent(info_hash);
         if (th != null && th.is_valid()) {
-            /* Found a download with the same hash */
-            return;
+            throw new IllegalStateException("Torrent already active: " + info_hash.to_hex());
         }
 
         if (saveDir != null)
@@ -1705,7 +1765,7 @@ public class TorrentSessionImpl extends SessionManager
 
     private void restoreDownload(String id) throws IOException {
         if (operationNotAllowed())
-            return;
+            throw new IllegalStateException("Torrent session stopped");
 
         FastResume fastResume = repo.getFastResumeById(id);
         if (fastResume == null)
@@ -1741,7 +1801,7 @@ public class TorrentSessionImpl extends SessionManager
 
         /* After reading the metadata some time may have passed */
         if (operationNotAllowed())
-            return;
+            throw new IllegalStateException("Torrent session stopped");
 
         swig().async_add_torrent(p);
     }

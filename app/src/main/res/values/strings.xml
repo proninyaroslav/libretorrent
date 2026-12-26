@@ -168,6 +168,7 @@
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Add torrent</string>
     <string name="error_decode_torrent">Could not decode .torrent file. Maybe it is damaged or in the wrong format.</string>
+    <string name="magnet_preview_cancelled">The magnet preview was cancelled. Another window may be adding this torrent.</string>
     <string name="error_io_torrent">Could not read the .torrent file</string>
     <string name="error_fetch_link">Could not fetch data from the link</string>
     <string name="error_fetch_torrent_metadata">Could not fetch metadata</string>

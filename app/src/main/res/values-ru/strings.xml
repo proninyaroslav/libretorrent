@@ -156,6 +156,7 @@
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Добавить торрент</string>
     <string name="error_decode_torrent">Ошибка декодирования .torrent файла. Возможно он поврежден или имеет неверный формат?</string>
+    <string name="magnet_preview_cancelled">Предпросмотр magnet-ссылки отменён. Возможно, торрент добавляется в другом окне.</string>
     <string name="error_io_torrent">Ошибка чтения .torrent файла</string>
     <string name="error_fetch_link">Не удалось получить данные из ссылки</string>
     <string name="error_invalid_link_or_path">Неверная ссылка или путь до торрента</string>
