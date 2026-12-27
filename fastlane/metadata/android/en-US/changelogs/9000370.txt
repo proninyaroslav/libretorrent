@@ -1,0 +1,1 @@
+Fixed a startup crash when upgrading from older versions with the Black theme enabled. The legacy theme is now migrated to Dark with a black background.

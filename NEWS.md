@@ -1,3 +1,7 @@
+### Version 4.2.1 (2026-12-27)
+
+Fixed a startup crash when upgrading from older versions with the Black theme enabled. The legacy theme is now migrated to Dark with a black background.
+
 ### Version 4.2 (2026-12-26)
 
 * Added:

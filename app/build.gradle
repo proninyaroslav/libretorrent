@@ -22,9 +22,9 @@ android {
         // Version code format: 0000xx0
         // xx - version code
         // trailing zero - auto increment for split ABI
-        versionCode 9000360
+        versionCode 9000370
         // Version format: major.minor.[revision][-some_info]
-        versionName '4.2'
+        versionName '4.2.1'
         vectorDrawables.useSupportLibrary = true
 
         ndk {
