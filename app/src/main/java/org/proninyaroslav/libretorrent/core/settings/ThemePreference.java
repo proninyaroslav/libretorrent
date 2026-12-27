@@ -46,8 +46,13 @@ final class ThemePreference {
         if (json != null) {
             try {
                 var theme = moshi.adapter(PrefTheme.class).fromJson(json);
-                if (theme != null) {
-                    return new Decoded(theme, false);
+                // The subtype is authoritative; a persisted id may be inconsistent.
+                if (theme instanceof PrefTheme.Dark) {
+                    return new Decoded(new PrefTheme.Dark(), false);
+                } else if (theme instanceof PrefTheme.Light) {
+                    return new Decoded(new PrefTheme.Light(), false);
+                } else if (theme instanceof PrefTheme.System) {
+                    return new Decoded(new PrefTheme.System(), false);
                 }
             } catch (JsonDataException e) {
                 // Older releases stored Black as a separate theme subtype.

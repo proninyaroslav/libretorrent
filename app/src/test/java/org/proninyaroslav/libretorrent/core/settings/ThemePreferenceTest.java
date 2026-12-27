@@ -44,6 +44,21 @@ public class ThemePreferenceTest {
     }
 
     @Test
+    public void normalizesInconsistentThemeIds() {
+        String[] types = {"system", "light", "dark"};
+        PrefTheme[] themes = {new PrefTheme.System(), new PrefTheme.Light(), new PrefTheme.Dark()};
+        for (int i = 0; i < types.length; i++) {
+            for (int id : new int[]{-1, 0, 1, 2, 3, 999}) {
+                String json = "{\"type\":\"" + types[i] + "\",\"id\":" + id + "}";
+                var decoded = ThemePreference.decode(json);
+                assertEquals(json, themes[i].getClass(), decoded.theme().getClass());
+                assertEquals(json, themes[i].getId(), decoded.theme().getId());
+                assertFalse(json, decoded.legacyBlack());
+            }
+        }
+    }
+
+    @Test
     public void fallsBackToSystemForInvalidValues() {
         for (String json : new String[]{null, "null", "{}", "{\"type\":\"unknown\"}",
                 "{\"type\":\"future\"}", "{\"type\":\"black\"", "[]", "not json"}) {
