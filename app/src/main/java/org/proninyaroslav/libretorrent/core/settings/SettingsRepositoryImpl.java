@@ -30,16 +30,11 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
-import com.squareup.moshi.Moshi;
-import com.squareup.moshi.adapters.PolymorphicJsonAdapterFactory;
-
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.model.data.preferences.PrefTheme;
 import org.proninyaroslav.libretorrent.core.system.FileSystemFacade;
 import org.proninyaroslav.libretorrent.core.system.SystemFacadeHelper;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
-
-import java.io.IOException;
 
 import io.reactivex.rxjava3.core.BackpressureStrategy;
 import io.reactivex.rxjava3.core.Flowable;
@@ -202,13 +197,6 @@ public class SettingsRepositoryImpl implements SettingsRepository {
     private final Context appContext;
     private final SharedPreferences pref;
     private final FileSystemFacade fs;
-    private final Moshi moshi = new Moshi.Builder()
-            .add(PolymorphicJsonAdapterFactory.of(PrefTheme.class, "type")
-                    .withSubtype(PrefTheme.System.class, "system")
-                    .withSubtype(PrefTheme.Light.class, "light")
-                    .withSubtype(PrefTheme.Dark.class, "dark")
-            )
-            .build();
 
     public SettingsRepositoryImpl(@NonNull Context appContext) {
         this.appContext = appContext;
@@ -369,22 +357,27 @@ public class SettingsRepositoryImpl implements SettingsRepository {
 
     @Override
     public PrefTheme theme() {
-        var json = pref.getString(appContext.getString(R.string.pref_key_theme), null);
-        if (json == null) {
+        var themeKey = appContext.getString(R.string.pref_key_theme);
+        String json;
+        try {
+            json = pref.getString(themeKey, null);
+        } catch (ClassCastException e) {
+            Log.e(TAG, "Unable to read theme", e);
             return Default.theme;
-        } else {
-            try {
-                return moshi.adapter(PrefTheme.class).fromJson(json);
-            } catch (IOException e) {
-                Log.e(TAG, "Unable to decode theme", e);
-                return Default.theme;
-            }
         }
+        var decoded = ThemePreference.decode(json);
+        if (decoded.legacyBlack()) {
+            pref.edit()
+                    .putString(themeKey, ThemePreference.encode(decoded.theme()))
+                    .putBoolean(appContext.getString(R.string.pref_key_theme_black_backgrounds), true)
+                    .apply();
+        }
+        return decoded.theme();
     }
 
     @Override
     public void theme(PrefTheme val) {
-        var json = moshi.adapter(PrefTheme.class).toJson(val);
+        var json = ThemePreference.encode(val);
         pref.edit()
                 .putString(appContext.getString(R.string.pref_key_theme), json)
                 .apply();
