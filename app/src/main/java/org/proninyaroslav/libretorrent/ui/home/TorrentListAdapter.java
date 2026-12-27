@@ -1,5 +1,7 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Andrey Makoldin <avlaaak@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -45,9 +47,11 @@ import com.google.android.material.color.MaterialColors;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentStateCode;
+import org.proninyaroslav.libretorrent.core.utils.BindingAdapterUtils;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.databinding.ItemTorrentListBinding;
 import org.proninyaroslav.libretorrent.ui.Selectable;
+import org.proninyaroslav.libretorrent.ui.TvNavigation;
 
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -94,6 +98,11 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
         }
 
         holder.bind(item, isOpened, listener);
+        TvNavigation.bindSelection(holder.itemView, selectionTracker, item, () -> {
+            if (listener != null) {
+                listener.onItemClicked(item);
+            }
+        });
 
         onBind = false;
     }
@@ -152,6 +161,8 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             super(binding.getRoot());
 
             this.binding = binding;
+            TvNavigation.linkRowAction(binding.card, binding.pauseButton, true, true);
+            TvNavigation.configureFileName(binding.name);
             pauseButtonBackground = binding.pauseButton.getBackgroundTintList();
             cardBackground = binding.card.getCardBackgroundColor();
             progressTrackColor = binding.progress.getTrackColor();
@@ -195,6 +206,7 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
 
             var pauseButton = (MaterialButton) binding.pauseButton;
             boolean isPaused = item.stateCode == TorrentStateCode.PAUSED;
+            pauseButton.setEnabled(item.stateCode != TorrentStateCode.CHECKING);
             pauseButton.setChecked(!isPaused);
             pauseButton.setContentDescription(context.getString(
                     isPaused ? R.string.resume_torrent : R.string.pause_torrent
@@ -207,15 +219,16 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
 
             binding.name.setText(item.name);
 
-            if (item.progress == 100
+            if (item.stateCode != TorrentStateCode.CHECKING && (item.progress == 100
                     || item.stateCode == TorrentStateCode.UNKNOWN
-                    || item.progress == 0 && item.stateCode == TorrentStateCode.STOPPED) {
+                    || item.progress == 0 && item.stateCode == TorrentStateCode.STOPPED)) {
                 binding.progress.setVisibility(View.GONE);
             } else {
                 binding.progress.setVisibility(View.VISIBLE);
             }
 
-            if (item.stateCode == TorrentStateCode.DOWNLOADING_METADATA) {
+            if (item.stateCode == TorrentStateCode.DOWNLOADING_METADATA ||
+                    (item.stateCode == TorrentStateCode.CHECKING && item.progress < 0)) {
                 binding.progress.setIndeterminate(true);
             } else {
                 binding.progress.setIndeterminate(false);
@@ -235,10 +248,12 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             };
             binding.status.setText(statusString);
 
-            String totalBytes = Formatter.formatFileSize(context, item.totalBytes);
+            String totalBytes = BindingAdapterUtils.formatTorrentFileSize(context, item.totalBytes);
             String receivedBytes;
             String ETA;
-            if (item.ETA >= TorrentInfo.MAX_ETA) {
+            if (item.stateCode == TorrentStateCode.CHECKING) {
+                ETA = "";
+            } else if (item.ETA >= TorrentInfo.MAX_ETA) {
                 ETA = "• " + Utils.INFINITY_SYMBOL;
             } else if (item.ETA == 0) {
                 ETA = "";
@@ -249,9 +264,11 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             if (item.progress == 100) {
                 receivedBytes = totalBytes;
             } else {
-                receivedBytes = Formatter.formatFileSize(context, item.receivedBytes);
+                receivedBytes = BindingAdapterUtils.formatTorrentFileSize(context, item.receivedBytes);
             }
 
+            binding.downloadCounter.setVisibility(item.stateCode == TorrentStateCode.CHECKING
+                    ? View.GONE : View.VISIBLE);
             binding.downloadCounter.setText(context.getString(R.string.download_counter_ETA_template, receivedBytes, totalBytes,
                     (item.totalBytes == 0 ? 0 : item.progress), ETA));
 

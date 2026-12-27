@@ -156,6 +156,7 @@
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Добавить торрент</string>
     <string name="error_decode_torrent">Ошибка декодирования .torrent файла. Возможно он поврежден или имеет неверный формат?</string>
+    <string name="magnet_preview_cancelled">Предпросмотр magnet-ссылки отменён. Возможно, торрент добавляется в другом окне.</string>
     <string name="error_io_torrent">Ошибка чтения .torrent файла</string>
     <string name="error_fetch_link">Не удалось получить данные из ссылки</string>
     <string name="error_invalid_link_or_path">Неверная ссылка или путь до торрента</string>
@@ -209,8 +210,7 @@
     <string name="more_details">Подробнее</string>
     <!-- Detail torrent dialog -->
     <!-- priority • downloaded/total • percent • availability -->
-    <string name="file_downloading_status_template">%1$s • %2$s/%3$s • %4$d%% •
-\nДоступность: %5$s</string>
+    <string name="file_downloading_status_template">%1$s • %2$s/%3$s • %4$d%% • \nДоступность: %5$s</string>
     <string name="file_priority_normal">Нормальный</string>
     <string name="file_priority_low">Игнорируется</string>
     <string name="file_priority_high">Высокий</string>
@@ -544,9 +544,7 @@
     <string name="about_description">Получить больше информации, а также помочь проекту: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent — свободный торрент-клиент для Android 4+, основанный на библиотеке libtorrent (Java обёртка &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt; LibreTorrent является свободным программным обеспечением, выпущенным в соответствии с условиями лицензии &lt;a href=http://www.gnu.org/copyleft/gpl.html&gt;GNU General Public License v3 (GPLv3)&lt;/a&gt;</string>
     <string name="about_changelog">Изменения</string>
     <string name="pref_watch_dir_delete_file_title">Удалить .torrent файл после добавления</string>
-    <string name="pref_default_trackers_list_summary">Список трекеров, которые используются в следующих случаях:
-\n1. При добавлении торрента, список по умолчанию автоматически добавляется в список торрента.
-\n2. Используется для скачивания magnet-ссылок.</string>
+    <string name="pref_default_trackers_list_summary">Список трекеров, которые используются в следующих случаях: \n1. При добавлении торрента, список по умолчанию автоматически добавляется в список торрента. \n2. Используется для скачивания magnet-ссылок.</string>
     <string name="pref_default_trackers_list_title">Трекеры по умолчанию</string>
     <string name="pref_foreground_notify_sorting_entries_12">Без сортировки</string>
     <string name="pref_foreground_notify_sorting_entries_11">Популярность (сначала наибольшая)</string>
@@ -573,8 +571,7 @@
     <string name="pref_foreground_notify_combined_pause_button_title">Совмещённая кнопка паузы</string>
     <string name="error_open_torrent">Невозможно открыть торрент</string>
     <string name="perm_denied_warning_android_r">Разрешение на доступ ко всем файлам необходимо для скачивания торрентов и доступа к .torrent файлам. Без этого разрешения LibreTorrent будет иметь доступ только к ограниченному числу папок. Вы действительно хотите отклонить это разрешение?</string>
-    <string name="manage_all_files_warning_dialog_description">Не используйте Google Play версию LibreTorrent, если вы хотите сохранять торренты в папках, отличных от \'Загрузок\' и подобных.
-\nНа странице проекта есть другие источники.</string>
+    <string name="manage_all_files_warning_dialog_description">Не используйте Google Play версию LibreTorrent, если вы хотите сохранять торренты в папках, отличных от \'Загрузок\' и подобных. \nНа странице проекта есть другие источники.</string>
     <string name="manage_all_files_warning_dialog_title">Предупреждение</string>
     <string name="pref_validate_https_trackers_title">Проверять сертификат HTTPS трекеров</string>
     <string name="pref_validate_https_trackers_summary">Сертификат HTTPS трекеров и HTTPS веб-сидов будет проверятся в системном хранилище сертификатов.</string>
@@ -627,4 +624,25 @@
     <string name="pref_locale_system_default">Системная</string>
     <string name="pref_proxy_require_all_connections_title">Требовать прокси для всех подключений</string>
     <string name="pref_proxy_require_all_connections_summary">Отключает DHT, Local Service Discovery, UPnP и NAT-PMP во время работы прокси-сервера. Эти функции не могут быть перенаправлены через прокси-сервер и в противном случае раскрывали бы ваш реальный IP-адрес и DNS-запросы, даже при настроенном прокси-сервере.</string>
+    <!-- I2P settings -->
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">Настройки I2P</string>
+    <string name="pref_i2p_enabled">Включить I2P</string>
+    <string name="pref_i2p_enabled_summary">Подключение к сети I2P через SAM-мост</string>
+    <string name="pref_i2p_hostname">Имя хоста SAM-моста</string>
+    <string name="pref_i2p_hostname_summary">Адрес SAM-моста I2P (по умолчанию: 127.0.0.1)</string>
+    <string name="pref_i2p_port">Порт SAM-моста</string>
+    <string name="pref_i2p_port_summary">Порт SAM-моста I2P (по умолчанию: 7656)</string>
+    <string name="pref_i2p_allow_mixed">Разрешить смешанные рои</string>
+    <string name="pref_i2p_allow_mixed_summary">Разрешить обычных пиров (не из I2P) в роях I2P-торрентов</string>
+    <string name="pref_i2p_advanced_title">Расширенные настройки туннелей</string>
+    <string name="pref_i2p_inbound_quantity">Количество входящих туннелей</string>
+    <string name="pref_i2p_outbound_quantity">Количество исходящих туннелей</string>
+    <string name="pref_i2p_inbound_length">Длина входящих туннелей</string>
+    <string name="pref_i2p_outbound_length">Длина исходящих туннелей</string>
+    <string name="pref_i2p_inbound_length_variance">Вариация длины входящих туннелей</string>
+    <string name="pref_i2p_outbound_length_variance">Вариация длины исходящих туннелей</string>
+    <string name="i2p_settings_applied">Настройки I2P применены</string>
+    <string name="i2p_settings_apply_after_reboot">Настройки I2P вступят в силу после перезапуска</string>
+    <string name="peer_i2p">I2P пир</string>
 </resources>

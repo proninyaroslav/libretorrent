@@ -79,7 +79,7 @@ public abstract class CustomPreferenceFragment extends PreferenceFragmentCompat 
                 0,
                 Utils.dpToPx(context, 16),
                 0,
-                (int) (res.getDimension(R.dimen.list_fab_padding) / res.getDisplayMetrics().density)
+                res.getDimensionPixelSize(R.dimen.list_fab_padding)
         );
 
         if (Utils.isTwoPane(context) && getParentFragmentManager().getBackStackEntryCount() < 2) {

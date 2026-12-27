@@ -1,5 +1,7 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Andrey Makoldin <avlaaak@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -23,6 +25,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -51,6 +54,7 @@ import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.databinding.FragmentTorrentDetailsBinding;
 import org.proninyaroslav.libretorrent.ui.NavBarFragment;
 import org.proninyaroslav.libretorrent.ui.NavBarFragmentDirections;
+import org.proninyaroslav.libretorrent.ui.TvNavigation;
 import org.proninyaroslav.libretorrent.ui.filemanager.FileManagerConfig;
 import org.proninyaroslav.libretorrent.ui.filemanager.FileManagerFragment;
 import org.proninyaroslav.libretorrent.ui.home.DeleteTorrentDialog;
@@ -213,6 +217,8 @@ public class TorrentDetailsFragment extends Fragment {
 
         DetailPagerAdapter adapter = new DetailPagerAdapter(this);
         binding.viewPager.setAdapter(adapter);
+        TvNavigation.configurePager(binding.viewPager);
+        TvNavigation.keepAppBarVisible(binding.appBarLayout);
         binding.viewPager.registerOnPageChangeCallback(viewPagerListener);
         new TabLayoutMediator(binding.tabLayout, binding.viewPager,
                 (tab, position) -> {
@@ -228,6 +234,36 @@ public class TorrentDetailsFragment extends Fragment {
                 }
         ).attach();
         binding.viewPager.setCurrentItem(currentFragPos);
+        if (TvNavigation.isTelevision(requireContext())) {
+            binding.tabLayout.setFocusable(false);
+            for (int i = 0; i < binding.tabLayout.getTabCount(); i++) {
+                var tab = binding.tabLayout.getTabAt(i);
+                tab.view.setOnKeyListener((v, keyCode, event) -> {
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                            return TvNavigation.focusCurrentPage(binding.viewPager);
+                        }
+                        return true;
+                    }
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                            View pause = binding.appBar.findViewById(R.id.pause_resume_torrent_menu);
+                            return pause != null && pause.requestFocus();
+                        }
+                        return true;
+                    }
+                    return false;
+                });
+            }
+            binding.tabLayout.post(() -> {
+                if (getView() != null) {
+                    var selectedTab = binding.tabLayout.getTabAt(binding.viewPager.getCurrentItem());
+                    if (selectedTab != null) {
+                        selectedTab.view.requestFocus();
+                    }
+                }
+            });
+        }
 
         binding.appBar.setNavigationOnClickListener((v) ->
                 activity.getOnBackPressedDispatcher().onBackPressed());
@@ -331,7 +367,9 @@ public class TorrentDetailsFragment extends Fragment {
         }
         downloadingMetadata = torrent.downloadingMetadata;
 
-        if (ti.stateCode == TorrentStateCode.PAUSED || alreadyPaused) {
+        if (ti.stateCode == TorrentStateCode.PAUSED || alreadyPaused ||
+                ti.stateCode == TorrentStateCode.CHECKING ||
+                (oldTi != null && oldTi.stateCode == TorrentStateCode.CHECKING)) {
             /* Redraw pause/resume menu */
             invalidateMenu();
         }
@@ -361,6 +399,7 @@ public class TorrentDetailsFragment extends Fragment {
         MenuItem pauseResume = menu.findItem(R.id.pause_resume_torrent_menu);
         Torrent torrent = viewModel.info.getTorrent();
         TorrentInfo ti = viewModel.info.getTorrentInfo();
+        pauseResume.setEnabled(ti == null || ti.stateCode != TorrentStateCode.CHECKING);
         if (torrent == null || ti == null || ti.stateCode != TorrentStateCode.PAUSED) {
             pauseResume.setTitle(R.string.pause_torrent);
             pauseResume.setIcon(R.drawable.ic_pause_24px);

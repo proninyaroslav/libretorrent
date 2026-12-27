@@ -207,8 +207,7 @@
     <string name="more_details">Więcej szczegółów</string>
     <!-- Detail torrent dialog -->
     <!-- priority • downloaded/total • percent • availability -->
-    <string name="file_downloading_status_template">%1$s • %2$s/%3$s • %4$d%% •
-\nDostępność: %5$s</string>
+    <string name="file_downloading_status_template">%1$s • %2$s/%3$s • %4$d%% • \nDostępność: %5$s</string>
     <string name="file_priority_normal">Normalny</string>
     <string name="file_priority_low">Pomiń</string>
     <string name="file_priority_high">Wysoki</string>
@@ -541,9 +540,7 @@
     <string name="about_description">Więcej informacji i jak pomóc przy projekcie: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent jest wolnym na licencji copyleft (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) klientem Torrent dla Androida 4+, bazującym na bibliotece libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;).&lt;br&gt;&lt;br&gt;</string>
     <string name="about_changelog">Dziennik zmian</string>
     <string name="folder">Folder</string>
-    <string name="pref_default_trackers_list_summary">Lista trackerów, która jest używana w następujących przypadkach:
-\n1. Podczas dodawania torrenta domyślna lista jest automatycznie dodawana do listy torrentów.
-\n2. Używana do pobierania linków magnet.</string>
+    <string name="pref_default_trackers_list_summary">Lista trackerów, która jest używana w następujących przypadkach: \n1. Podczas dodawania torrenta domyślna lista jest automatycznie dodawana do listy torrentów. \n2. Używana do pobierania linków magnet.</string>
     <string name="pref_default_trackers_list_title">Domyślne trackery</string>
     <string name="pref_watch_dir_delete_file_title">Usuwaj plik .torrent po dodaniu</string>
     <string name="pref_foreground_notify_status_filter">Filtr statusów</string>
@@ -625,4 +622,24 @@
     <string name="pref_locale_system_default">Domyślny systemowy</string>
     <string name="pref_proxy_require_all_connections_title">Wymagaj proxy dla wszystkich połączeń</string>
     <string name="pref_proxy_require_all_connections_summary">Wyłącza DHT, Local Service Discovery, UPnP i NAT-PMP, gdy proxy jest aktywne. Funkcje te nie mogą być przekierowywane przez proxy i w przeciwnym razie ujawniłyby Twój rzeczywisty adres IP i zapytania DNS, nawet mając skonfigurowane proxy.</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">Ustawienia I2P</string>
+    <string name="pref_i2p_enabled">Włącz I2P</string>
+    <string name="pref_i2p_enabled_summary">Łącz się z siecią I2P przez mostek SAM</string>
+    <string name="pref_i2p_hostname">Nazwa hosta mostka SAM</string>
+    <string name="pref_i2p_hostname_summary">Adres mostka I2P SAM (domyślnie: 127.0.0.1)</string>
+    <string name="pref_i2p_port">Port mostka SAM</string>
+    <string name="pref_i2p_port_summary">Port mostka I2P SAM (domyślnie: 7656)</string>
+    <string name="pref_i2p_allow_mixed">Zezwalaj na mieszane roje</string>
+    <string name="pref_i2p_allow_mixed_summary">Umożliwia udział zwykłych (spoza I2P) uczestników w rojach torrent I2P</string>
+    <string name="pref_i2p_advanced_title">Zaawansowane ustawienia tuneli</string>
+    <string name="pref_i2p_inbound_quantity">Liczba tuneli przychodzących</string>
+    <string name="pref_i2p_outbound_quantity">Liczba tuneli wychodzących</string>
+    <string name="pref_i2p_inbound_length">Długość tunelu przychodzącego</string>
+    <string name="pref_i2p_outbound_length">Długość tunelu wychodzącego</string>
+    <string name="pref_i2p_inbound_length_variance">Odchylenie długości tunelu przychodzącego</string>
+    <string name="pref_i2p_outbound_length_variance">Odchylenie długość tunelu wychodzącego</string>
+    <string name="i2p_settings_applied">Zastosowano ustawienia I2P</string>
+    <string name="i2p_settings_apply_after_reboot">Ustawienia I2P zostaną zastosowane po ponownym uruchomieniu</string>
+    <string name="peer_i2p">Uczestnik I2P</string>
 </resources>

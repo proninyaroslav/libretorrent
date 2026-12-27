@@ -1,5 +1,7 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Andrey Makoldin <avlaaak@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -54,6 +56,7 @@ import org.proninyaroslav.libretorrent.core.exception.TorrentAlreadyExistsExcept
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
 import org.proninyaroslav.libretorrent.databinding.FragmentAddTorrentBinding;
+import org.proninyaroslav.libretorrent.ui.TvNavigation;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -209,6 +212,7 @@ public class AddTorrentFragment extends Fragment {
 
         AddTorrentPagerAdapter adapter = new AddTorrentPagerAdapter(this);
         binding.viewPager.setAdapter(adapter);
+        TvNavigation.configurePager(binding.viewPager);
         binding.viewPager.setOffscreenPageLimit(AddTorrentPagerAdapter.NUM_FRAGMENTS);
 
         binding.infoButton.setOnClickListener((v) ->
@@ -337,7 +341,9 @@ public class AddTorrentFragment extends Fragment {
     public void handleDecodeException(@NonNull Throwable e) {
         Log.e(TAG, "Unable to decode a torrent", e);
 
-        if (e instanceof DecodeException) {
+        if (e instanceof java.util.concurrent.CancellationException) {
+            showErrorDialog(getString(R.string.magnet_preview_cancelled), true);
+        } else if (e instanceof DecodeException) {
             showErrorDialog(getString(R.string.error_decode_torrent), true);
         } else if (e instanceof FetchLinkException) {
             showErrorDialog(getString(R.string.error_fetch_link), true);

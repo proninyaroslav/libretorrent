@@ -1,4 +1,5 @@
 /*
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  * Copyright (C) 2019-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
  *
  * This file is part of LibreTorrent.
@@ -42,6 +43,7 @@ import org.proninyaroslav.libretorrent.core.exception.NoFilesSelectedException;
 import org.proninyaroslav.libretorrent.core.exception.UnknownUriException;
 import org.proninyaroslav.libretorrent.core.model.AddTorrentParams;
 import org.proninyaroslav.libretorrent.core.model.TorrentEngine;
+import org.proninyaroslav.libretorrent.core.model.data.MagnetInfo;
 import org.proninyaroslav.libretorrent.core.model.data.Priority;
 import org.proninyaroslav.libretorrent.core.model.data.entity.TagInfo;
 import org.proninyaroslav.libretorrent.core.model.data.metainfo.BencodeFileItem;
@@ -72,6 +74,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
 
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -88,6 +91,8 @@ public class AddTorrentViewModel extends AndroidViewModel {
     private final FileSystemFacade fs;
     private final TorrentEngine engine;
     private Future<?> decodeTaskFuture;
+    private volatile Pair<MagnetInfo, Single<TorrentMetaInfo>> magnetRequest;
+    private volatile boolean finished;
     /* BEP53 standard. Optional field */
     private ArrayList<Priority> magnetPriorities;
     private final CompositeDisposable disposable = new CompositeDisposable();
@@ -176,31 +181,30 @@ public class AddTorrentViewModel extends AndroidViewModel {
     @Override
     protected void onCleared() {
         finish();
-        disposable.clear();
+        disposable.dispose();
         info.removeOnPropertyChangedCallback(infoCallback);
         mutableParams.getDirPath().removeOnPropertyChangedCallback(dirPathCallback);
     }
 
     public void startDecode(@NonNull Uri uri) {
-        if (observeEngineRunning != null && observeEngineRunning.isDisposed()) {
+        if (finished || observeEngineRunning != null)
             return;
-        }
 
         observeEngineRunning = engine.observeEngineRunning()
                 .subscribeOn(Schedulers.io())
-                .subscribe((isRunning) -> {
-                    if (isRunning) {
-                        startDecodeTask(uri);
-                        if (observeEngineRunning != null) {
-                            observeEngineRunning.dispose();
-                        }
-                    }
-                });
+                .filter(Boolean::booleanValue)
+                .take(1)
+                .subscribe(running -> startDecodeTask(uri));
+        disposable.add(observeEngineRunning);
     }
 
     public void startDecodeTask(Uri uri) {
+        if (finished)
+            return;
         var runner = new TaskRunner();
         decodeTaskFuture = runner.executeAsync(new TorrentDecodeTask(uri), (throwable) -> {
+            if (finished)
+                return;
             if (throwable != null) {
                 decodeState.postValue(new DecodeState(Status.ERROR, throwable));
                 return;
@@ -246,17 +250,26 @@ public class AddTorrentViewModel extends AndroidViewModel {
                         decodeState.postValue(new DecodeState(Status.FETCHING_MAGNET));
                         mutableParams.setFromMagnet(true);
 
-                        var res = engine.fetchMagnet(uri.toString());
-                        if (res != null) {
-                            var magnetInfo = res.first;
-                            if (magnetInfo != null && !Thread.interrupted()) {
-                                info.set(new TorrentMetaInfo(magnetInfo.getName(), magnetInfo.getSha1hash()));
-                                observeFetchedMetadata(res.second);
-                                if (magnetInfo.getFilePriorities() != null) {
-                                    magnetPriorities = new ArrayList<>(magnetInfo.getFilePriorities());
-                                }
-                            }
+                        Pair<MagnetInfo, Single<TorrentMetaInfo>> res;
+                        try {
+                            res = engine.fetchMagnet(uri.toString());
+                        } catch (IllegalArgumentException e) {
+                            throw e;
+                        } catch (RuntimeException e) {
+                            throw new IOException("Unable to fetch magnet", e);
                         }
+                        if (res == null)
+                            throw new IOException("Torrent session stopped");
+                        magnetRequest = res;
+                        var magnetInfo = res.first;
+                        if (finished || Thread.currentThread().isInterrupted()) {
+                            engine.cancelFetchMagnet(magnetInfo.getSha1hash(), res.second);
+                            return null;
+                        }
+                        if (magnetInfo.getFilePriorities() != null)
+                            magnetPriorities = new ArrayList<>(magnetInfo.getFilePriorities());
+                        info.set(new TorrentMetaInfo(magnetInfo.getName(), magnetInfo.getSha1hash()));
+                        observeFetchedMetadata(res);
                     }
                     case Utils.HTTP_PREFIX, Utils.HTTPS_PREFIX -> {
                         decodeState.postValue(new DecodeState(Status.FETCHING_HTTP));
@@ -304,13 +317,18 @@ public class AddTorrentViewModel extends AndroidViewModel {
         }
     }
 
-    private void observeFetchedMetadata(Single<TorrentMetaInfo> single) {
-        disposable.add(single.subscribe(
-                (downloadInfo) -> {
+    private void observeFetchedMetadata(Pair<MagnetInfo, Single<TorrentMetaInfo>> request) {
+        disposable.add(request.second.observeOn(AndroidSchedulers.mainThread()).subscribe(
+                downloadInfo -> {
+                    if (finished || magnetRequest != request)
+                        return;
                     info.set(downloadInfo);
                     decodeState.postValue(new DecodeState(Status.FETCHING_MAGNET_COMPLETED));
                 },
-                (e) -> decodeState.postValue(new DecodeState(Status.ERROR, e))));
+                error -> {
+                    if (!finished && magnetRequest == request)
+                        decodeState.postValue(new DecodeState(Status.ERROR, error));
+                }));
     }
 
     private final Observable.OnPropertyChangedCallback infoCallback = new Observable.OnPropertyChangedCallback() {
@@ -579,7 +597,8 @@ public class AddTorrentViewModel extends AndroidViewModel {
         try {
             Thread t = new Thread(() -> {
                 try {
-                    engine.addTorrentSync(params, false);
+                    if (engine.addTorrentSync(params, false) == null)
+                        throw new IOException("Torrent session stopped");
                 } catch (Exception e) {
                     err[0] = e;
                 }
@@ -595,6 +614,7 @@ public class AddTorrentViewModel extends AndroidViewModel {
             throw err[0];
         }
 
+        releaseMagnetRequest();
         return true;
     }
 
@@ -610,22 +630,16 @@ public class AddTorrentViewModel extends AndroidViewModel {
     }
 
     public void finish() {
-        if (decodeTaskFuture != null) {
+        finished = true;
+        if (decodeTaskFuture != null)
             decodeTaskFuture.cancel(true);
-        }
-
-        cancelFetchMagnet();
+        releaseMagnetRequest();
     }
 
-    private void cancelFetchMagnet() {
-        TorrentMetaInfo infoVal = info.get();
-        if (infoVal == null) {
-            return;
-        }
-
-        DecodeState state = decodeState.getValue();
-        if (state != null && state.status == Status.FETCHING_MAGNET) {
-            engine.cancelFetchMagnet(infoVal.sha1Hash);
-        }
+    private void releaseMagnetRequest() {
+        var request = magnetRequest;
+        magnetRequest = null;
+        if (request != null)
+            engine.cancelFetchMagnet(request.first.getSha1hash(), request.second);
     }
 }

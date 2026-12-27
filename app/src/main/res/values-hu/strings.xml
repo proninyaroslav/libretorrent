@@ -61,7 +61,7 @@
     <string name="error_open_torrent_file">A .torrent fájl nem nyitható meg</string>
     <string name="open_file">Fájl megnyitása</string>
     <string name="settings">Beállítások</string>
-    <string name="ip_filter_add_error">Nem lehet hozzáadni az IP szűrőt (%1$d sikertelen). Talán a fájl sérült, vagy nem megfelelő a formátuma?</string>
+    <string name="ip_filter_add_error">Nem lehet hozzáadni az IP szűrőt (%1$d sikertelen). Talán a fájl sérült, vagy nem megfelelő a formátuma.</string>
     <string name="ip_filter_add_success">IP szűrő hozzáadva</string>
     <string name="proxy_settings_applied">Az új proxykiszolgáló-beállítások használata.</string>
     <string name="proxy_settings_apply_after_reboot">Indítsa újra az alkalmazást, hogy a használni tudja az új proxybeállításokat.</string>
@@ -154,12 +154,12 @@
     <string name="perm_denied_warning">Tároló engedély szükséges a torrent fájlok letöltéséhez és eléréséhez. Biztos, hogy megtagadja ezt az engedélyt?</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">Torrent hozzáadása</string>
-    <string name="error_decode_torrent">Nem lehet dekódolni a .torrent fájlt. Talán a fájl sérült, vagy nem megfelelő a formátuma?</string>
+    <string name="error_decode_torrent">Nem lehet dekódolni a .torrent fájlt. Talán a fájl sérült, vagy nem megfelelő a formátuma.</string>
     <string name="error_io_torrent">Nem lehet olvasni a .torrent fájlt</string>
     <string name="error_fetch_link">Nem lehet kinyerni az adatokat a hivatkozásból</string>
     <string name="error_invalid_link_or_path">Hibás link vagy torrent útvonal</string>
     <string name="error_add_torrent">Nem lehet hozzáadni a torrentet</string>
-    <string name="error_file_not_found_add_torrent">Nem lehet hozzáadni a torrentet. Lehet, hogy a .torrent fájl át lett helyezve vagy törölve lett?</string>
+    <string name="error_file_not_found_add_torrent">Nem lehet hozzáadni a torrentet. Lehet, hogy a .torrent fájl át lett helyezve vagy törölve lett.</string>
     <string name="error_io_add_torrent">Nem lehet hozzáadni a torrentet. I/O hiba.</string>
     <string name="torrent_exist">Mivel a torrent már létezik, ezért egyesítve lettek.</string>
     <string name="error_field_required">Kötelező mező</string>
@@ -208,8 +208,7 @@
     <string name="more_details">További részletek</string>
     <!-- Detail torrent dialog -->
     <!-- priority • downloaded/total • percent • availability -->
-    <string name="file_downloading_status_template">%1$s • %2$s/%3$s • %4$d%% •
-\nElérhetőség: %5$s</string>
+    <string name="file_downloading_status_template">%1$s • %2$s/%3$s • %4$d%% • \nElérhetőség: %5$s</string>
     <string name="file_priority_normal">Normál</string>
     <string name="file_priority_low">Mellőzés</string>
     <string name="file_priority_high">Magas</string>
@@ -569,8 +568,7 @@
     <string name="pref_foreground_notification_category">Előtérbeli értesítések beállításai</string>
     <string name="error_open_torrent">A torrent nem nyitható meg</string>
     <string name="manage_all_files_warning_dialog_title">Figyelmeztetés</string>
-    <string name="manage_all_files_warning_dialog_description">Ne használja a LibreTorrent Google Play verzióját, ha a torrenteket a „Letöltések” és hasonló mappáktól eltérő mappákba szeretné menteni.
-\nVannak más források is a projekt oldalán.</string>
+    <string name="manage_all_files_warning_dialog_description">Ne használja a LibreTorrent Google Play verzióját, ha a torrenteket a „Letöltések” és hasonló mappáktól eltérő mappákba szeretné menteni. \nVannak más források is a projekt oldalán.</string>
     <string name="exact_alarm_permission_warning">Az ütemező működéséhez engedélyt kell szereznie egy speciális rendszer-párbeszédablakon. Folytatja?</string>
     <string name="perm_denied_warning_android_r">Az összes fájl elérésének engedélye szükséges a torrentek tetszőleges mappákba történő letöltéséhez és az azokban lévő .torrent fájlok eléréséhez. Enélkül az engedély nélkül a LibreTorrent csak korlátozott számú mappához fér hozzá. Biztos, hogy meg akarja tagadni ezt az engedélyt?</string>
     <string name="pref_validate_https_trackers_summary">A HTTPS követők és a HTTPS web-seedek tanúsítványa a rendszer tanúsítványtárolójában kerül ellenőrzésre.</string>
@@ -622,4 +620,24 @@
     <string name="pref_locale_system_default">A rendszer alapértelmezett nyelve</string>
     <string name="pref_proxy_require_all_connections_title">Minden kapcsolathoz proxy szükséges</string>
     <string name="pref_proxy_require_all_connections_summary">A proxy aktív állapotában letiltja a DHT-t, a helyi szolgáltatásfelismerést, az UPnP-t és a NAT-PMP-t. Ezek a funkciók nem irányíthatók át a proxyn keresztül, és ellenkező esetben – még beállított proxy mellett is – felfednék a felhasználó valódi IP-címét és DNS-lekérdezéseit.</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">I2P beállítások</string>
+    <string name="pref_i2p_enabled">I2P engedélyezése</string>
+    <string name="pref_i2p_enabled_summary">Csatlakozás I2P-hálózathoz SAM-hídon keresztül</string>
+    <string name="pref_i2p_hostname">A SAM-híd gazdagépneve</string>
+    <string name="pref_i2p_hostname_summary">Az I2P SAM-híd címe (alapérzelmezés szerint: 127.0.0.1)</string>
+    <string name="pref_i2p_port">A SAM-híd portja</string>
+    <string name="pref_i2p_port_summary">Az I2P SAM-híd portja (alapérzelmezés szerint: 7656)</string>
+    <string name="pref_i2p_allow_mixed">Vegyes rajok engedélyezése</string>
+    <string name="pref_i2p_allow_mixed_summary">A hagyományos (nem I2P) partnerek engedélyezése az I2P torrentrajokban</string>
+    <string name="pref_i2p_advanced_title">Speciális alagútbeállítások</string>
+    <string name="peer_i2p">I2P partner</string>
+    <string name="i2p_settings_applied">I2P beállítások alkalmazva</string>
+    <string name="i2p_settings_apply_after_reboot">Az I2P beállítások újraindítás után kerülnek alkalmazásra</string>
+    <string name="pref_i2p_inbound_quantity">A bejövő alagút mennyisége</string>
+    <string name="pref_i2p_outbound_quantity">A kimenő alagút mennyisége</string>
+    <string name="pref_i2p_inbound_length">A bejövő alagút hossza</string>
+    <string name="pref_i2p_outbound_length">A kimenő alagút hossza</string>
+    <string name="pref_i2p_inbound_length_variance">A bejövő hosszúsági eltérés</string>
+    <string name="pref_i2p_outbound_length_variance">A kimenő hosszúsági eltérés</string>
 </resources>

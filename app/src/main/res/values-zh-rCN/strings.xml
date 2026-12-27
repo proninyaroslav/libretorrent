@@ -61,7 +61,7 @@
     <string name="error_open_torrent_file">无法打开 .torrent 文件</string>
     <string name="open_file">打开文件</string>
     <string name="settings">设置</string>
-    <string name="ip_filter_add_error">无法添加 IP 筛选器（失败 %1$d 个）。可能文件已损坏或格式不正确？</string>
+    <string name="ip_filter_add_error">无法添加 IP 筛选器（失败 %1$d 个）。可能文件已损坏或格式不正确。</string>
     <string name="ip_filter_add_success">已添加 IP 筛选器</string>
     <string name="proxy_settings_applied">使用新的代理服务器设置。</string>
     <string name="proxy_settings_apply_after_reboot">重新启动应用程序来使用新的代理设置。</string>
@@ -154,12 +154,12 @@
     <string name="perm_denied_warning">下载种子和访问 .torrent 文件需要存储权限。是否确实要拒绝此权限？</string>
     <!-- Add torrent dialog -->
     <string name="add_torrent_title">添加种子</string>
-    <string name="error_decode_torrent">无法解码 .torrent 文件。可能文件已损坏或格式不正确？</string>
+    <string name="error_decode_torrent">无法解码 .torrent 文件。可能文件已损坏或格式不正确。</string>
     <string name="error_io_torrent">无法读取 .torrent 文件</string>
     <string name="error_fetch_link">无法从链接提取数据</string>
     <string name="error_invalid_link_or_path">无效链接或种子路径</string>
     <string name="error_add_torrent">无法添加种子文件</string>
-    <string name="error_file_not_found_add_torrent">无法添加种子。可能是因为 .torrent 文件被移动或删除了？</string>
+    <string name="error_file_not_found_add_torrent">无法添加种子。可能是因为 .torrent 文件被移动或删除了。</string>
     <string name="error_io_add_torrent">因 I/O 错误无法添加种子文件。</string>
     <string name="torrent_exist">由于该种子已存在，两者已被合并。</string>
     <string name="error_field_required">必填字段</string>
@@ -208,8 +208,7 @@
     <string name="more_details">更多细节</string>
     <!-- Detail torrent dialog -->
     <!-- priority • downloaded/total • percent • availability -->
-    <string name="file_downloading_status_template">%1$s • %2$s/%3$s • %4$d%% •
-\n可用性：%5$s</string>
+    <string name="file_downloading_status_template">%1$s • %2$s/%3$s • %4$d%% • \n可用性：%5$s</string>
     <string name="file_priority_normal">正常</string>
     <string name="file_priority_low">忽略</string>
     <string name="file_priority_high">高</string>
@@ -542,9 +541,7 @@
     <string name="about_description">更多信息及如何帮助项目：&lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent 是一款面向 Android 4+ 系统的 copyleft 的自由 (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) 种子客户端，基于 libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) 库。&lt;br&gt;&lt;br&gt;</string>
     <string name="about_changelog">更新日志</string>
     <string name="pref_watch_dir_delete_file_title">添加后删除 .torrent 文件</string>
-    <string name="pref_default_trackers_list_summary">用于下列情形的 Tracker 列表：
-\n1. 添加种子时，默认列表会自动添加到种子列表中。
-\n2. 用于获取磁力链接。</string>
+    <string name="pref_default_trackers_list_summary">用于下列情形的 Tracker 列表： \n1. 添加种子时，默认列表会自动添加到种子列表中。 \n2. 用于获取磁力链接。</string>
     <string name="pref_default_trackers_list_title">默认 Tracker</string>
     <string name="pref_foreground_notify_status_filter">状态筛选器</string>
     <string name="pref_foreground_notification_category">前台通知设置</string>
@@ -572,8 +569,7 @@
     <string name="error_open_torrent">无法打开种子文件</string>
     <string name="exact_alarm_permission_warning">要使调度程序工作，你必须在一个特殊的系统对话框中获得权限。是否继续？</string>
     <string name="perm_denied_warning_android_r">访问所有文件权限是下载种子和访问任意文件夹中 .torrent 文件所必需的。如果没有此权限，LibreTorrent 将只能访问有限数量的文件夹。是否确实要拒绝此权限？</string>
-    <string name="manage_all_files_warning_dialog_description">如果您想要保存种子到自定义文件夹而不是\"Downloads\"之类的文件夹，那就不要使用 LibreTorrent 的 Google Play 版本。
-\n在项目页面上有其它的下载源。</string>
+    <string name="manage_all_files_warning_dialog_description">如果您想要保存种子到自定义文件夹而不是\"Downloads\"之类的文件夹，那就不要使用 LibreTorrent 的 Google Play 版本。 \n在项目页面上有其它的下载源。</string>
     <string name="manage_all_files_warning_dialog_title">警告</string>
     <string name="pref_validate_https_trackers_summary">HTTPS trackers 和 HTTPS web 种子的证书将在系统证书存储中进行验证。</string>
     <string name="pref_validate_https_trackers_title">验证 HTTPS trackers 的证书</string>
@@ -623,4 +619,24 @@
     <string name="pref_locale_system_default">系统默认</string>
     <string name="pref_proxy_require_all_connections_title">要求所有连接均使用代理</string>
     <string name="pref_proxy_require_all_connections_summary">使用代理时禁用 DHT、本地服务发现、UPnP 和 NAT−PMP。这些功能无法通过代理进行路由，否则即使配置了代理，也会暴露真实 IP 地址和 DNS 查询。</string>
+    <string name="pref_header_i2p">I2P</string>
+    <string name="pref_i2p_settings_title">I2P 设置</string>
+    <string name="pref_i2p_enabled">启用 I2P</string>
+    <string name="pref_i2p_enabled_summary">通过 SAM 桥连接到 I2P 网络</string>
+    <string name="pref_i2p_hostname">SAM 桥主机名</string>
+    <string name="pref_i2p_hostname_summary">I2P SAM 桥地址（默认：127.0.0.1）</string>
+    <string name="pref_i2p_port">SAM 桥端口</string>
+    <string name="pref_i2p_port_summary">I2P SAM 桥端口（默认：7656）</string>
+    <string name="pref_i2p_allow_mixed">允许混合 swarm</string>
+    <string name="pref_i2p_allow_mixed_summary">在 I2P torrent swarm 中允许常规 (非 I2P) peer</string>
+    <string name="pref_i2p_advanced_title">高级隧道设置</string>
+    <string name="pref_i2p_inbound_quantity">传入隧道数量</string>
+    <string name="pref_i2p_outbound_quantity">传出隧道数量</string>
+    <string name="pref_i2p_inbound_length">传入隧道长度</string>
+    <string name="pref_i2p_outbound_length">传出隧道长度</string>
+    <string name="pref_i2p_inbound_length_variance">传入长度差异</string>
+    <string name="pref_i2p_outbound_length_variance">传出长度差异</string>
+    <string name="i2p_settings_applied">已应用 I2P 设置</string>
+    <string name="i2p_settings_apply_after_reboot">将在重启后应用 I2P 设置</string>
+    <string name="peer_i2p">I2P peer</string>
 </resources>

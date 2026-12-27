@@ -1,3 +1,29 @@
+### Version 4.2.1 (2026-12-27)
+
+Fixed a startup crash when upgrading from older versions with the Black theme enabled. The legacy theme is now migrated to Dark with a black background.
+
+### Version 4.2 (2026-12-26)
+
+* Added:
+    - I2P support and I2P connection settings
+    - Magnet link metadata preview before adding a torrent
+    - Force recheck for paused torrents and checking progress in the UI
+    - Improved Android TV navigation with a remote control
+* Improved torrent session reliability:
+    - Preserve transfer counters and file priorities across restarts
+    - Retry failed resume data saves and preserve pending metadata requests
+    - Preserve tracker tiers and private torrent tracker lists
+    - Apply torrent network restrictions independently
+* Bugfixes:
+    - Correct torrent size and selected-file download progress
+    - Fix torrent dropdown behavior
+    - Restore the saved session download limit
+* Updated translations
+
+### Version 4.1.1 (2026-07-24)
+
+Temporarily downgrade libtorrent4j to maintain support for Android 8.1 and below
+
 ### Version 4.1 (2026-07-13)
 
 * Added:

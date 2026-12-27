@@ -1,0 +1,5 @@
+* I2P support and magnet metadata preview
+* Improved Android TV navigation and torrent recheck progress
+* More reliable saving of torrent progress and file priorities
+* Fixed tracker handling, network restrictions, torrent sizes and dropdowns
+* Updated translations

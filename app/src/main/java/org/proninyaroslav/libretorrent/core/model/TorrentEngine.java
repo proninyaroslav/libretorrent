@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2019-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -81,13 +82,13 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 
 import io.reactivex.rxjava3.core.BackpressureStrategy;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Single;
-import io.reactivex.rxjava3.core.SingleEmitter;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -404,73 +405,23 @@ public class TorrentEngine {
         if (!isRunning())
             return null;
 
-        MagnetInfo info = session.fetchMagnet(uri);
-        if (info == null)
-            return null;
-        Single<TorrentMetaInfo> res = createFetchMagnetSingle(info.getSha1hash());
-
-        return Pair.create(info, res);
+        return session.fetchMagnet(uri);
     }
 
     public MagnetInfo parseMagnet(@NonNull String uri) {
         return session.parseMagnet(uri);
     }
 
-    private Single<TorrentMetaInfo> createFetchMagnetSingle(String targetHash) {
-        return Single.create((emitter) -> {
-            TorrentEngineListener listener = new TorrentEngineListener() {
-                @Override
-                public void onMagnetLoaded(@NonNull String hash, byte[] bencode) {
-                    if (!targetHash.equals(hash))
-                        return;
-
-                    if (!emitter.isDisposed()) {
-                        if (bencode == null)
-                            emitter.onError(new IOException(new NullPointerException("bencode is null")));
-                        else
-                            sendInfoToEmitter(emitter, bencode);
-                    }
-                }
-            };
-            if (!emitter.isDisposed()) {
-                /* Check if metadata is already loaded */
-                byte[] bencode = session.getLoadedMagnet(targetHash);
-                if (bencode == null) {
-                    session.addListener(listener);
-                    emitter.setDisposable(Disposable.fromAction(() ->
-                            session.removeListener(listener)));
-                } else {
-                    sendInfoToEmitter(emitter, bencode);
-                }
-            }
-        });
-    }
-
-    private void sendInfoToEmitter(SingleEmitter<TorrentMetaInfo> emitter, byte[] bencode) {
-        TorrentMetaInfo info;
-        try {
-            info = new TorrentMetaInfo(bencode);
-
-        } catch (DecodeException e) {
-            Log.e(TAG, Log.getStackTraceString(e));
-            if (!emitter.isDisposed())
-                emitter.onError(e);
-            return;
-        }
-
-        if (!emitter.isDisposed())
-            emitter.onSuccess(info);
-    }
-
-    /*
-     * Used only for magnets from the magnetList (non added magnets)
-     */
-
     public void cancelFetchMagnet(@NonNull String infoHash) {
         if (!isRunning())
             return;
 
         session.cancelFetchMagnet(infoHash);
+    }
+
+    public void cancelFetchMagnet(@NonNull String infoHash, @NonNull Single<TorrentMetaInfo> owner) {
+        if (isRunning())
+            session.cancelFetchMagnet(infoHash, owner);
     }
 
     public void pauseResumeTorrent(@NonNull String id) {
@@ -728,7 +679,7 @@ public class TorrentEngine {
                     if (task != null)
                         task.prioritizeFiles(priorities);
 
-                }).subscribeOn(Schedulers.io())
+                }).subscribeOn(Schedulers.single())
                 .subscribe());
     }
 
@@ -1017,11 +968,8 @@ public class TorrentEngine {
         boolean unmeteredOnly = pref.unmeteredConnectionsOnly();
         boolean roaming = pref.enableRoaming();
 
-        boolean stop = false;
-        if (roaming)
-            stop = Utils.isRoaming(appContext);
-        if (unmeteredOnly)
-            stop = Utils.isMetered(appContext);
+        boolean stop = shouldPauseForNetwork(roaming, unmeteredOnly,
+                () -> Utils.isRoaming(appContext), () -> Utils.isMetered(appContext));
         if (onlyCharging)
             stop |= !Utils.isBatteryCharging(appContext);
         if (customBatteryControl)
@@ -1030,6 +978,12 @@ public class TorrentEngine {
             stop |= Utils.isBatteryLow(appContext);
 
         return stop;
+    }
+
+    static boolean shouldPauseForNetwork(boolean pauseOnRoaming, boolean unmeteredOnly,
+                                         BooleanSupplier isRoaming, BooleanSupplier isMetered) {
+        return (pauseOnRoaming && isRoaming.getAsBoolean())
+                || (unmeteredOnly && isMetered.getAsBoolean());
     }
 
     private void handleOnSessionStarted() {
@@ -1078,6 +1032,23 @@ public class TorrentEngine {
 
                 }).subscribeOn(Schedulers.io())
                 .subscribe());
+    }
+
+    private void applyI2pSettings() {
+        SessionSettings s = session.getSettings();
+
+        s.i2pEnabled = pref.i2pEnabled();
+        s.i2pHostname = pref.i2pHostname();
+        s.i2pPort = pref.i2pPort();
+        s.allowI2pMixed = pref.allowI2pMixed();
+        s.i2pInboundQuantity = pref.i2pInboundQuantity();
+        s.i2pOutboundQuantity = pref.i2pOutboundQuantity();
+        s.i2pInboundLength = pref.i2pInboundLength();
+        s.i2pOutboundLength = pref.i2pOutboundLength();
+        s.i2pInboundLengthVariance = pref.i2pInboundLengthVariance();
+        s.i2pOutboundLengthVariance = pref.i2pOutboundLengthVariance();
+
+        session.setSettings(s);
     }
 
     private void setProxy() {
@@ -1641,6 +1612,28 @@ public class TorrentEngine {
             SessionSettings s = session.getSettings();
             s.validateHttpsTrackers = pref.validateHttpsTrackers();
             session.setSettings(s);
+
+        } else if (key.equals(appContext.getString(R.string.pref_key_apply_i2p))) {
+            if (pref.applyI2p()) {
+                pref.applyI2p(false);
+                applyI2pSettings();
+                Toast.makeText(appContext,
+                                R.string.i2p_settings_applied,
+                                Toast.LENGTH_SHORT)
+                        .show();
+            }
+
+        } else if (key.equals(appContext.getString(R.string.pref_key_i2p_enabled)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_hostname)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_port)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_allow_mixed)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_inbound_quantity)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_outbound_quantity)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_inbound_length)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_outbound_length)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_inbound_length_variance)) ||
+                key.equals(appContext.getString(R.string.pref_key_i2p_outbound_length_variance))) {
+            applyI2pSettings();
         }
 
         if (reschedule)

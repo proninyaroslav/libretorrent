@@ -1,5 +1,7 @@
 /*
  * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 Yaroslav Pronin <proninyaroslav@gmail.com>
+ * Copyright (C) 2026 Andrey Makoldin <avlaaak@gmail.com>
  *
  * This file is part of LibreTorrent.
  *
@@ -19,7 +21,6 @@
 
 package org.proninyaroslav.libretorrent.ui.detailtorrent.pages.files;
 
-import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -37,8 +38,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.model.filetree.FilePriority;
 import org.proninyaroslav.libretorrent.core.model.filetree.TorrentContentFileTree;
+import org.proninyaroslav.libretorrent.core.utils.BindingAdapterUtils;
 import org.proninyaroslav.libretorrent.databinding.ItemTorrentContentFileBinding;
 import org.proninyaroslav.libretorrent.ui.Selectable;
+import org.proninyaroslav.libretorrent.ui.TvNavigation;
 
 import java.util.Locale;
 
@@ -74,6 +77,11 @@ public class TorrentContentFilesAdapter extends ListAdapter<TorrentContentFileIt
             holder.setSelected(selectionTracker.isSelected(item), selectionTracker.hasSelection());
 
         holder.bind(item, listener);
+        TvNavigation.bindSelection(holder.itemView, selectionTracker, item, () -> {
+            if (listener != null) {
+                listener.onItemClicked(item);
+            }
+        });
     }
 
     @Override
@@ -118,6 +126,8 @@ public class TorrentContentFilesAdapter extends ListAdapter<TorrentContentFileIt
             super(binding.getRoot());
 
             this.binding = binding;
+            TvNavigation.linkRowAction(binding.card, binding.priority, false, false);
+            TvNavigation.configureFileName(binding.name);
         }
 
         void bind(TorrentContentFileItem item, ClickListener listener) {
@@ -178,8 +188,8 @@ public class TorrentContentFilesAdapter extends ListAdapter<TorrentContentFileIt
                 long receivedBytes = item.receivedBytes;
                 int progress = (receivedBytes == totalBytes ? 100 : (int) ((receivedBytes * 100.0f) / totalBytes));
 
-                String total = Formatter.formatFileSize(context, item.size);
-                String received = Formatter.formatFileSize(context, receivedBytes);
+                String total = BindingAdapterUtils.formatTorrentFileSize(context, item.size);
+                String received = BindingAdapterUtils.formatTorrentFileSize(context, receivedBytes);
 
                 String priority = switch (item.priority.getType()) {
                     case NORMAL -> context.getString(R.string.file_priority_normal);
